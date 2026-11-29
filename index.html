@@ -279,11 +279,13 @@ function toast(m,ms=1800){ const t=$('#toast'); t.textContent=m; t.classList.add
 /* ================= 저장 ================= */
 const LSKEY='elsm_customers_v1', SETKEY='elsm_settings_v1';
 let DB = { customers: [] };
-let SET = { staff:'', companyEmail:'', endpoint:'', token:'' };
+const DEFAULT_TO='yws0700@naver.com';
+let SET = { staff:'', companyEmail:DEFAULT_TO, endpoint:'', token:'' };
 function load(){
   try{ DB.customers = JSON.parse(localStorage.getItem(LSKEY)||'[]') }catch(e){ DB.customers=[] }
   DB.customers = DB.customers.filter(c=>c&&Array.isArray(c.visits)&&!isBlankCustomer(c));
   try{ Object.assign(SET, JSON.parse(localStorage.getItem(SETKEY)||'{}')) }catch(e){}
+  if(!SET.companyEmail) SET.companyEmail=DEFAULT_TO;
 }
 let saveTimer=null;
 function save(now){
