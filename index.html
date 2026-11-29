@@ -150,19 +150,25 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .kisum b.big{font-size:26px}
 
 /* 환경 */
-.env{display:grid;grid-template-columns:minmax(220px,1fr) minmax(200px,.9fr) minmax(380px,1.6fr);gap:14px}
-@media (max-width:1100px){.env{grid-template-columns:1fr 1fr}.env .grave{grid-column:1/-1}}
+.env{display:grid;grid-template-columns:minmax(440px,1.7fr) minmax(110px,.42fr) minmax(330px,1.35fr);gap:14px}
+@media (max-width:1100px){.env{grid-template-columns:1fr 140px}.env .grave{grid-column:1/-1}}
 @media (max-width:640px){.env{grid-template-columns:1fr}}
 .env .card + .card{margin-top:0}
-.compass{position:relative;width:min(100%,340px);aspect-ratio:1/1;margin:0 auto}
+.beds{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.bedbox{min-width:0}
+.who{text-align:center;font-weight:900;font-size:16px;margin-bottom:20px}
+.who.h{color:#2A5DB0}.who.w{color:#C2185B}
+.compass{position:relative;width:min(100%,270px);aspect-ratio:1/1;margin:0 auto}
 .bedpad{position:absolute;inset:13%;background-image:none;border-style:solid}
-.dirb{position:absolute;transform:translate(-50%,-50%);min-width:50px;height:40px;padding:0 8px;border-radius:20px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:15px;z-index:3}
+.dirb{position:absolute;transform:translate(-50%,-50%);min-width:44px;height:36px;padding:0 6px;border-radius:18px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:14px;z-index:3}
 .dirb.on{background:var(--wine);border-color:var(--wine);color:#fff}
+[data-who="bed"] .dirb.on{background:#2A5DB0;border-color:#2A5DB0}[data-who="bed2"] .dirb.on{background:#C2185B;border-color:#C2185B}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .dirs button{height:44px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:15px}
 .dirs button.on{background:var(--wine);border-color:var(--wine);color:#fff}
 .water{display:grid;grid-template-columns:1fr;gap:8px}
-.water button{height:58px;border-radius:12px;border:1.5px solid var(--line2);background:#fff;font-weight:900;font-size:20px}
+.water{gap:6px}
+.water button{height:44px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:900;font-size:17px}
 .water button.on.w0{background:var(--l3);border-color:var(--l3);color:#fff}
 .water button.on.w1{background:var(--l2);border-color:var(--l2);color:#fff}
 .water button.on.w2{background:var(--l1);border-color:var(--l1);color:#fff}
@@ -313,7 +319,7 @@ const svcTotal = v => (v.svc||[]).reduce((a,id)=>a+(SERVICES.find(s=>s.id===id)?
 const scoreColor = p => p>=50?'var(--l3)':p>=25?'var(--l2)':p>0?'var(--l1)':'var(--sub)';
 function newVisit(prev){
   return { id:uid(), date:today(), num:{}, numNeg:{}, ki:{}, cancer:false, cancerNote:'', ink:{}, points:[],
-    bed: prev?.bed||'', water: prev?.water||'', grave: prev ? JSON.parse(JSON.stringify(prev.grave||{})) : {},
+    bed: prev?.bed||'', bed2: prev?.bed2||'', water: prev?.water||'', grave: prev ? JSON.parse(JSON.stringify(prev.grave||{})) : {},
     svc:[], paid:false, memo:'', send:null, created:Date.now() };
 }
 function touch(){ const c=C(); if(c){ c.updated=Date.now(); const v=V(); if(v&&v.send&&v.send.state==='sent') v.send.dirty=true } save() }
@@ -380,7 +386,7 @@ function openCustomer(id){
                :`<button class="btn bigbtn" style="flex:1" onclick="startVisit()">＋ 오늘 새 측정 (${c.visits.length+1}회차)</button>`}
     </div>
     ${isToday?`<div style="margin-top:8px"><button class="btn ghost" style="width:100%" onclick="startVisit()">＋ 오늘 측정 한 번 더 (${c.visits.length+1}회차)</button></div>`:''}
-    <div class="sechd" style="margin-left:0">지난 기록 <span style="font-weight:500">— 침대·수맥·묘지는 새 회차에 자동으로 이어집니다</span></div>
+    <div class="sechd" style="margin-left:0">지난 기록 <span style="font-weight:500">— 수면 방향·수맥·묘지는 새 회차에 자동으로 이어집니다</span></div>
     <div class="vlist">${c.visits.map((v,i)=>({v,i})).reverse().map(({v,i})=>{const p=pct(v);const pv=c.visits[i-1];const d=pv?p-pct(pv):null;
       return `<button class="vit tap" onclick="openVisit('${v.id}')"><b>${i+1}회차</b><span>${fmtDate(v.date)}</span>
       <span style="margin-left:auto;font-weight:900;color:${scoreColor(p)}">막힘 ${p}</span>
@@ -395,7 +401,7 @@ function sendBadge(v){
   if(s==='queued') return `<span class="pill" style="background:var(--l2s);color:var(--l2)">미전송</span>`;
   return '';
 }
-function startVisit(){ const c=C(); const v=newVisit(c.visits[c.visits.length-1]); c.visits.push(v); S.vid=v.id; touch(); go('chart'); toast(`${c.visits.length}회차 시작 · 침대/수맥/묘지는 지난 기록에서 가져왔어요`,2600) }
+function startVisit(){ const c=C(); const v=newVisit(c.visits[c.visits.length-1]); c.visits.push(v); S.vid=v.id; touch(); go('chart'); toast(`${c.visits.length}회차 시작 · 수면 방향/수맥/묘지는 지난 기록에서 가져왔어요`,2600) }
 function openVisit(vid){ S.vid=vid; go('chart') }
 
 /* ================= 차트 ================= */
@@ -454,11 +460,12 @@ function renderChart(){
 
    <section class="full env">
     <div class="card">
-      <div class="ch"><h3><span class="no">3</span>침대 <span style="font-weight:500;font-size:14px;color:var(--sub)">(잠자리 방향)</span></h3></div>
-      <div class="compass" id="f_dirs">
-        <div class="pad bedpad" data-pad="bed"><canvas></canvas><button class="clr" onclick="clearPad('bed')">지우기</button></div>
-        ${DIRS.map((d,i)=>{const [x,y]=DIRPOS[i];return `<button class="dirb ${v.bed===d?'on':''}" data-d="${d}" style="left:${x}%;top:${y}%">${d}</button>`}).join('')}
-      </div>
+      <div class="ch"><h3><span class="no">3</span>수면 방향</h3></div>
+      <div class="beds" id="f_dirs">${SLEEPERS.map(([key,who,cls])=>`<div class="bedbox"><div class="who ${cls}">${who}</div>
+        <div class="compass" data-who="${key}">
+          <div class="pad bedpad" data-pad="${key}"><canvas></canvas><button class="clr" onclick="clearPad('${key}')">지우기</button></div>
+          ${DIRS.map((d,i)=>{const [x,y]=DIRPOS[i];return `<button class="dirb ${v[key]===d?'on':''}" data-d="${d}" style="left:${x}%;top:${y}%">${d}</button>`}).join('')}
+        </div></div>`).join('')}</div>
     </div>
     <div class="card">
       <div class="ch"><h3><span class="no">4</span>집 수맥</h3></div>
@@ -545,8 +552,9 @@ function bindChart(){
     row.querySelectorAll('.kb').forEach(x=>x.classList.toggle('on',+x.dataset.k===nx));
     vib(); touch(); updateKiSum();
   });
-  $('#f_dirs').onclick=e=>{ const b=e.target.closest('.dirb'); if(!b) return; const v=V(); v.bed = v.bed===b.dataset.d ? '' : b.dataset.d;
-    document.querySelectorAll('#f_dirs .dirb').forEach(x=>x.classList.toggle('on',x.dataset.d===v.bed)); PADS.bed&&redraw(PADS.bed); vib(); touch() };
+  $('#f_dirs').onclick=e=>{ const b=e.target.closest('.dirb'); if(!b) return; const v=V(), cp=b.closest('.compass'), key=cp.dataset.who;
+    v[key] = v[key]===b.dataset.d ? '' : b.dataset.d;
+    cp.querySelectorAll('.dirb').forEach(x=>x.classList.toggle('on',x.dataset.d===v[key])); PADS[key]&&redraw(PADS[key]); vib(); touch() };
   $('#f_water').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const v=V(); v.water = v.water===b.dataset.w ? '' : b.dataset.w;
     [...$('#f_water').children].forEach(x=>x.classList.toggle('on',x.dataset.w===v.water)); vib(); touch() };
   $('#f_grave').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const v=V(), k=b.dataset.k;
@@ -607,7 +615,7 @@ function mergeInto(oid){
   const c=C(), v=V(), o=DB.customers.find(x=>x.id===oid);
   c.visits=c.visits.filter(x=>x!==v);
   const prev=o.visits[o.visits.length-1];
-  if(prev){ if(!v.water) v.water=prev.water||''; if(!v.bed) v.bed=prev.bed||''; if(!Object.keys(v.grave||{}).length) v.grave=JSON.parse(JSON.stringify(prev.grave||{})) }
+  if(prev){ if(!v.water) v.water=prev.water||''; if(!v.bed) v.bed=prev.bed||''; if(!v.bed2) v.bed2=prev.bed2||''; if(!Object.keys(v.grave||{}).length) v.grave=JSON.parse(JSON.stringify(prev.grave||{})) }
   o.visits.push(v); o.visits.sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
   ['name','birth','ref','coupon'].forEach(k=>{ if(!o[k]&&c[k]) o[k]=c[k] });
   if(!c.visits.length) DB.customers=DB.customers.filter(x=>x!==c);
@@ -699,23 +707,32 @@ function sizePad(p){
   p.ctx.setTransform(d,0,0,d,0,0); redraw(p);
 }
 const DIRPOS=[[50,5],[93,7],[95,50],[93,93],[50,95],[7,93],[5,50],[7,7]];
-function drawBedWM(g,w,h,dir){
+const SLEEPERS=[['bed','남편','h','#2A5DB0'],['bed2','아내','w','#C2185B']];
+function drawBedWM(g,w,h,dir,col){
   const i=DIRS.indexOf(dir), a=(i<0?0:i*45)*Math.PI/180, s=Math.min(w,h), bw=s*.4, bh=s*.58;
   g.save(); g.translate(w/2,h/2);
-  g.save(); g.rotate(a); g.globalAlpha=i<0?.18:.32; g.strokeStyle='#8E1F2B'; g.fillStyle='#8E1F2B'; g.lineWidth=Math.max(1.5,s*.012);
+  g.save(); g.globalAlpha=.2; g.strokeStyle='#8E1F2B'; g.fillStyle='#8E1F2B'; g.lineWidth=Math.max(1.5,s*.012);
   const rr=(x,y,ww,hh,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath() };
   rr(-bw/2,-bh/2,bw,bh,s*.03); g.stroke();
   g.fillRect(-bw/2-s*.02,-bh/2-s*.035,bw+s*.04,s*.035);
   rr(-bw*.36,-bh/2+s*.035,bw*.72,s*.085,s*.03); g.stroke();
   g.beginPath(); g.moveTo(-bw/2,-bh/2+bh*.36); g.lineTo(bw/2,-bh/2+bh*.36); g.stroke();
   g.restore();
-  const tr=bh/2+s*.1; g.globalAlpha=i<0?.3:.55; g.fillStyle='#8E1F2B'; g.font=`900 ${Math.round(s*.075)}px 'Noto Sans KR',sans-serif`; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText('머리',Math.sin(a)*tr,-Math.cos(a)*tr);
+  g.globalAlpha=.3; g.fillStyle='#8E1F2B'; g.font=`900 ${Math.round(s*.075)}px 'Noto Sans KR',sans-serif`; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('머리',0,-bh/2-s*.085);
+  if(i>=0){ // 사람 모양: 머리가 선택한 방향을 향함
+    const L=s*.66; g.rotate(a); g.globalAlpha=.88; g.fillStyle=col||'#2A5DB0'; g.strokeStyle='#fff'; g.lineWidth=Math.max(1,s*.008);
+    const cap=(x,y,ww,hh)=>{ const r=Math.min(ww,hh)/2; g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath(); g.fill(); g.stroke() };
+    g.beginPath(); g.arc(0,-L*.4,L*.085,0,Math.PI*2); g.fill(); g.stroke();
+    cap(-L*.13,-L*.3,L*.26,L*.4);
+    cap(-L*.2,-L*.28,L*.065,L*.34); cap(L*.135,-L*.28,L*.065,L*.34);
+    cap(-L*.115,L*.08,L*.1,L*.42); cap(L*.015,L*.08,L*.1,L*.42);
+  }
   g.restore();
 }
 function redraw(p){
   p.ctx.clearRect(0,0,p.w,p.h);
-  if(p.key==='bed') drawBedWM(p.ctx,p.w,p.h,V().bed);
+  const sl=SLEEPERS.find(x=>x[0]===p.key); if(sl) drawBedWM(p.ctx,p.w,p.h,V()[p.key],sl[3]);
   const arr=inkOf(p.key); arr.forEach(s=>drawStroke(p.ctx,s,p.w,p.h));
   p.el.classList.toggle('has',arr.length>0);
 }
@@ -812,7 +829,7 @@ function loadImg(k){ return IMGOBJ[k] || (IMGOBJ[k]=new Promise(r=>{ const i=new
 async function buildReport(c,v){
   try{ await document.fonts.ready }catch(e){}
   const [ib,ifr,il]=await Promise.all([loadImg('back'),loadImg('front'),loadImg('logo')]);
-  const W=1240,H=1640, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const W=1240,H=1890, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
   const F=(s,w=500)=>`${w} ${s}px 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
   const T=(t,x,y,s,{w=500,c='#2E2125',a='left',b='middle'}={})=>{ g.font=F(s,w); g.fillStyle=c; g.textAlign=a; g.textBaseline=b; g.fillText(t,x,y) };
   const R=(x,y,w,h,fill,stroke)=>{ if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)} if(stroke){g.strokeStyle=stroke;g.lineWidth=1.5;g.strokeRect(x,y,w,h)} };
@@ -855,26 +872,27 @@ async function buildReport(c,v){
     else if(r.cancer){ if(v.cancer) T('✓ '+(v.cancerNote||''),kx+18,y+kh/2,16,{w:900,c:'#D23B4E'}) }
     else if(lvv){ T(LV[lvv].name,kx+18,y+kh/2,18,{w:900,c:LV[lvv].c}) }
   });
-  // 침대 · 수맥 · 묘지
-  const ey=by+36+bh+20+16, eh=300;
-  R(lx,ey,180,36,HEAD,LINE); T('침대 (잠자리 방향)',lx+90,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
-  R(lx,ey+36,180,eh-36,null,LINE);
-  const bpw=160, bph=160; g.save(); g.translate(lx+10,ey+56); drawBedWM(g,bpw,bph,v.bed); (v.ink?.bed||[]).forEach(s=>drawStroke(g,s,bpw,bph)); g.restore();
-  if(v.bed) T('머리: '+v.bed,lx+90,ey+eh-14,15,{w:700,a:'center'});
-  const wx=lx+190; R(wx,ey,80,36,HEAD,LINE); T('집 수맥',wx+40,ey+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(wx,ey+36,80,eh-36,null,LINE);
+  // 수면 방향 · 수맥 · 묘지
+  const ey=by+36+bh+20+16, eh=300, sw=360;
+  R(lx,ey,sw,36,HEAD,LINE); T('수면 방향',lx+sw/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
+  R(lx,ey+36,sw,eh-36,null,LINE);
+  SLEEPERS.forEach(([key,who,,col],j)=>{ const bx=lx+12+j*174, bs=162;
+    T(who+(v[key]?' · 머리 '+v[key]:''),bx+bs/2,ey+54,15,{w:900,c:col,a:'center'});
+    g.save(); g.translate(bx,ey+68); drawBedWM(g,bs,bs,v[key],col); (v.ink?.[key]||[]).forEach(s=>drawStroke(g,s,bs,bs)); g.restore() });
+  const wx=lx+sw+10; R(wx,ey,80,36,HEAD,LINE); T('집 수맥',wx+40,ey+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(wx,ey+36,80,eh-36,null,LINE);
   WATER.forEach((w,i)=>{ const y=ey+36+30+i*60; if(v.water===w){ g.strokeStyle='#D23B4E'; g.lineWidth=3; g.beginPath(); g.arc(wx+40,y,22,0,7); g.stroke() } T(w,wx+40,y,w==='없음'?17:21,{w:700,a:'center'}) });
-  const gx=wx+90, gw=lx+lw2-gx; R(gx,ey,gw,36,HEAD,LINE); T('조상 묘지 풍수',gx+gw/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
+  const gx=wx+90, gw=W-40-gx; R(gx,ey,gw,36,HEAD,LINE); T('조상 묘지 풍수',gx+gw/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
   const cw=(gw-44)/5, ch=(eh-36)/6;
   GRAVE_COLS.forEach((col,j)=>{ R(gx+44+j*cw,ey+36,cw,ch,'#FBF6EC',LINE); T(col,gx+44+j*cw+cw/2,ey+36+ch/2,col.length>2?13:16,{w:700,a:'center'}) });
   R(gx,ey+36,44,ch,'#FBF6EC',LINE);
   GRAVE_ROWS.forEach((r,i)=>{ const y=ey+36+ch*(i+1); R(gx,y,44,ch,'#FBF6EC',LINE); T(r.slice(0,1),gx+22,y+ch/2,17,{w:700,a:'center'});
     GRAVE_COLS.forEach((col,j)=>{ R(gx+44+j*cw,y,cw,ch,null,LINE); if(v.grave?.[r+'|'+col]) T('✓',gx+44+j*cw+cw/2,y+ch/2,24,{w:900,c:'#8E1F2B',a:'center'}) }) });
   // 메모 (손글씨)
-  const my=ey; R(rx,my,rw,36,HEAD,LINE); T('메모',rx+rw/2,my+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(rx,my+36,rw,eh-36,null,LINE);
-  const mw=rw-20, mh=mw/3; g.save(); g.translate(rx+10,my+46); (v.ink?.memo||[]).forEach(s=>drawStroke(g,s,mw,mh)); g.restore();
-  if(v.memo){ T(v.memo.slice(0,60),rx+14,my+eh-22,16,{c:'#5A4A4D'}) }
+  const my=ey+eh+16, mhh=256; R(40,my,W-80,36,HEAD,LINE); T('메모',W/2,my+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(40,my+36,W-80,mhh-36,null,LINE);
+  const mh=200, mw=mh*3; g.save(); g.translate((W-mw)/2,my+46); (v.ink?.memo||[]).forEach(s=>drawStroke(g,s,mw,mh)); g.restore();
+  if(v.memo){ T(v.memo.slice(0,80),56,my+mhh-16,16,{c:'#5A4A4D'}) }
   // 막힘지수·치유·결제
-  const sy=ey+eh+16; const p=pct(v);
+  const sy=my+mhh+16; const p=pct(v);
   R(40,sy,W-80,120,'#FFFBF3',LINE);
   T(`막힘지수 ${p}/100`,60,sy+30,22,{w:900,c:p>=50?'#D23B4E':p>=25?'#E46F22':'#8A6800'});
   T(`약 ${ITEMS.filter(i=>+v.ki?.[i]===1).length}   중 ${ITEMS.filter(i=>+v.ki?.[i]===2).length}   심각 ${ITEMS.filter(i=>+v.ki?.[i]===3).length}`,330,sy+30,19,{w:700});
@@ -883,8 +901,8 @@ async function buildReport(c,v){
   T(`합계 ${won(svcTotal(v))} · ${v.paid?'결제 완료':'미결제'}`,W-60,sy+30,22,{w:900,a:'right',c:v.paid?'#2C8A57':'#D23B4E'});
   T(`작성 ${new Date().toLocaleString('ko-KR')}`,W-60,sy+100,14,{a:'right',c:'#7A6A6D'});
   // 꼬리말
-  R(40,H-120,W-80,56,'#F2B43A'); T('예약 필수  /  ELSM 양자  010-7345-0827',W/2,H-92,28,{w:900,c:'#2E2125',a:'center'});
-  T('첫날-측정, 건강지킴이 119 앱, 패치 및 화장품 치유 25만원 / 측정만 3만원 / 재치유 5만원 / 수맥차단(집·사무실, 묘지) 각 5만원',W/2,H-40,15,{c:'#8E1F2B',a:'center'});
+  R(40,H-104,W-80,56,'#F2B43A'); T('예약 필수  /  ELSM 양자  010-7345-0827',W/2,H-76,28,{w:900,c:'#2E2125',a:'center'});
+  T('첫날-측정, 건강지킴이 119 앱, 패치 및 화장품 치유 25만원 / 측정만 3만원 / 재치유 5만원 / 수맥차단(집·사무실, 묘지) 각 5만원',W/2,H-26,15,{c:'#8E1F2B',a:'center'});
   return cv;
 }
 function reportName(c,v){ return `ELSM차트_${(c.name||'고객').replace(/[\\/:*?"<>|\s]/g,'')}_${v.date}_${c.visits.indexOf(v)+1}회차.jpg` }
@@ -895,6 +913,7 @@ async function saveImage(){
 }
 
 /* ================= 메일 본문 ================= */
+const sleepText=v=>[['남편',v.bed],['아내',v.bed2]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' / ')||'-';
 function mailParts(c,v){
   const n=c.visits.indexOf(v)+1, p=pct(v);
   const subject=`[ELSM 측정차트] ${c.name||'(이름없음)'} · ${fmtDate(v.date)} · ${n}회차 · 막힘 ${p}`;
@@ -911,10 +930,10 @@ function mailParts(c,v){
     ${row('막힘지수',`<b>${p}</b>/100`)}
     ${marks.map(m=>row(`${LV[m.k].name}`,`<span style="color:${LV[m.k].c};font-weight:bold">${m.list.map(esc).join(', ')}</span>`)).join('')}
     ${row('암 여부',v.cancer?'✓ '+esc(v.cancerNote||''):'-')}
-    ${row('침대 방향',v.bed||'-')}${row('집 수맥',v.water||'-')}${row('조상 묘지',graves.join(', ')||'-')}
+    ${row('수면 방향',sleepText(v))}${row('집 수맥',v.water||'-')}${row('조상 묘지',graves.join(', ')||'-')}
     ${row('프로그램',sv.map(s=>s.name+(s.sub?`(${s.sub})`:'')).join(', ')||'-')}${row('합계',`<b>${won(svcTotal(v))}</b> · ${v.paid?'결제 완료':'미결제'}`)}
     ${v.memo?row('메모',esc(v.memo)):''}${row('담당자',esc(SET.staff||''))}
-    </table><p style="color:#7A6A6D">손글씨(경락도·메모·침대)가 포함된 차트 원본 이미지가 첨부되어 있습니다.</p></div>`;
+    </table><p style="color:#7A6A6D">손글씨(경락도·메모·수면 방향)가 포함된 차트 원본 이미지가 첨부되어 있습니다.</p></div>`;
   const text=`ELSM 측정 차트 - ${c.name} (${n}회차)\n성명: ${c.name}\n핸드폰: ${c.phone}\n생년월일: ${c.birth}\n치유일자: ${v.date}\n막힘지수: ${p}\n`+
     marks.map(m=>`${LV[m.k].name}: ${m.list.join(', ')}`).join('\n')+`\n집 수맥: ${v.water||'-'}\n합계: ${won(svcTotal(v))} (${v.paid?'결제 완료':'미결제'})`;
   return {subject,html,text};
@@ -952,7 +971,7 @@ async function postChart(c,v,url){
   const body={ token:SET.token, to:SET.companyEmail, subject:m.subject, html:m.html, text:m.text,
     filename:reportName(c,v), image:url.split(',')[1],
     record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns},
-      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,bed:v.bed,water:v.water,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
+      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,bed:sleepText(v),water:v.water,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),30000);
     const r=await fetch(SET.endpoint,{method:'POST',body:JSON.stringify(body),signal:ctl.signal}); clearTimeout(tm);
