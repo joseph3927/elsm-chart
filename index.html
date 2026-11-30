@@ -68,6 +68,18 @@ input,textarea,select{font-family:inherit;font-size:18px;color:var(--ink)}
 .cc .rt{margin-left:auto;text-align:right;flex:none}
 .cc .rt b{display:block;font-size:24px;line-height:1}
 .cc .rt span{font-size:12px;color:var(--sub)}
+.cc .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.cc .tags:empty{display:none}
+.cc.sel{border-color:var(--wine);box-shadow:0 0 0 2px var(--wine) inset;background:#FFF6F0}
+.selck{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line2);background:#fff;display:grid;place-items:center}
+.selck svg{width:18px;height:18px;opacity:0}
+.cc.sel .selck,.grow.on .selck{background:var(--wine);border-color:var(--wine)}.cc.sel .selck svg,.grow.on .selck svg{opacity:1}
+.abar.ebar{flex-wrap:wrap}.abar.ebar .btn{min-height:50px;padding:0 16px}
+.glist{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:38vh;overflow:auto}
+.grow{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:9px 12px;text-align:left;width:100%;min-height:52px}
+.grow.on{border-color:var(--wine);background:#FFF6F0}
+.grow b{font-size:17px}.grow .muted{font-size:13px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .empty{text-align:center;padding:50px 20px;color:var(--sub)}
 .empty img{height:70px;margin-bottom:14px}
 .sechd{font-size:15px;font-weight:700;color:var(--sub);margin:22px 4px 0}
@@ -328,7 +340,7 @@ function saveSet(){ try{ localStorage.setItem(SETKEY, JSON.stringify(SET)) }catc
 function showSaved(){ const el=$('#saved'); const d=new Date(); el.textContent='✓ 자동 저장 '+d.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'}); el.classList.remove('hide') }
 
 /* ================= 상태 ================= */
-const S = { view:'home', cid:null, vid:null, q:'' };
+const S = { view:'home', cid:null, vid:null, q:'', edit:false, sel:new Set() };
 const C = () => DB.customers.find(c=>c.id===S.cid);
 const V = () => { const c=C(); return c && c.visits.find(v=>v.id===S.vid) };
 const prevOf = (c,v) => { const i=c.visits.indexOf(v); return i>0 ? c.visits[i-1] : null };
@@ -346,7 +358,7 @@ function touch(){ const c=C(); if(c){ c.updated=Date.now(); const v=V(); if(v&&v
 /* ================= 화면 전환 ================= */
 function go(view){
   if(S.view==='chart' && view!=='chart'){ cleanupEmpty(); save(true) }   // 차트를 나갈 때 바로 저장
-  S.view=view; render(); window.scrollTo(0,0);
+  S.view=view; S.edit=false; S.sel.clear(); render(); window.scrollTo(0,0);
 }
 function cleanupEmpty(){
   const c=C(); if(!c) return;
@@ -364,28 +376,30 @@ function render(){
 function renderHome(){
   $('#ttl').innerHTML='양자·양기 측정 차트';
   const q=S.q.trim();
-  const list=DB.customers.filter(c=>!q||(c.name||'').includes(q)||(c.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'§'))
-    .sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const list=DB.customers.filter(c=>matchQ(c,q)).sort((a,b)=>(b.updated||0)-(a.updated||0));
   const unsent=DB.customers.reduce((a,c)=>a+c.visits.filter(v=>v.send?.state==='queued').length,0);
   $('#app').innerHTML=`
     <div class="homehead">
-      <input class="search" id="q" placeholder="고객 이름 또는 전화번호 뒷자리" value="${esc(S.q)}" autocomplete="off">
+      <input class="search" id="q" placeholder="이름 · 전화번호 뒷자리 · 그룹 이름" value="${esc(S.q)}" autocomplete="off">
       <button class="btn bigbtn tap" onclick="newCustomer()">＋ 새 고객 측정</button>
     </div>
     ${unsent?`<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:12px;background:var(--l2s);border-color:var(--l2)"><b>📮 회사로 아직 안 보낸 차트 ${unsent}건</b><span class="muted">인터넷 연결 시 자동 재전송됩니다</span><span style="flex:1"></span><button class="btn sm" onclick="retryQueue(true)">지금 다시 보내기</button></div>`:''}
-    <div class="sechd">${q?`검색 결과 ${list.length}명`:`최근 고객 · 전체 ${DB.customers.length}명`}</div>
-    <div id="clist">${cards(list)}</div>`;
-  const qi=$('#q'); qi.oninput=()=>{ S.q=qi.value; $('#clist').innerHTML=cards(DB.customers.filter(c=>{const k=qi.value.trim(); return !k||(c.name||'').includes(k)||(c.phone||'').replace(/\D/g,'').includes(k.replace(/\D/g,'')||'§')}).sort((a,b)=>(b.updated||0)-(a.updated||0))) };
-  $('#abar').innerHTML='';
+    <div class="sechd" style="display:flex;align-items:center;gap:10px"><span>${q?`검색 결과 ${list.length}명`:`최근 고객 · 전체 ${DB.customers.length}명`}</span><span style="flex:1"></span>
+      ${DB.customers.length?`<button class="btn sm ${S.edit?'':'ghost'}" onclick="setEdit(${!S.edit})">${S.edit?'편집 완료':'✏️ 편집'}</button>`:''}</div>
+    ${S.edit?`<div class="muted" style="margin:6px 4px 0">고객을 눌러 선택한 뒤 아래에서 수정·묶기·삭제를 고르세요.</div>`:''}
+    <div id="clist">${cards(list)}</div>${S.edit?'<div style="height:150px"></div>':''}`;
+  const qi=$('#q'); qi.oninput=()=>{ S.q=qi.value; const k=qi.value.trim(); $('#clist').innerHTML=cards(DB.customers.filter(c=>matchQ(c,k)).sort((a,b)=>(b.updated||0)-(a.updated||0))) };
+  $('#abar').innerHTML=S.edit?editBar():'';
 }
 function avatar(c){ const n=c.name||'?'; return `<div class="av" style="background:${AV[n.charCodeAt(0)%AV.length]}">${esc(n.slice(0,1))}</div>` }
 function cards(list){
   if(!DB.customers.length) return `<div class="empty card"><img src="${IMG.logo}" alt=""><div style="font-size:19px;font-weight:700;color:var(--ink)">첫 고객을 등록해 보세요</div><p>종이 차트와 같은 순서로, 손가락이나 펜으로 빠르게 기록합니다.</p><button class="btn bigbtn" onclick="newCustomer()">＋ 새 고객 측정</button></div>`;
   if(!list.length) return `<div class="empty">찾는 고객이 없습니다. <b>＋ 새 고객 측정</b>으로 등록하세요.</div>`;
   return `<div class="clist">${list.map(c=>{const v=c.visits[c.visits.length-1]; const p=pct(v); const q=c.visits.some(x=>x.send?.state==='queued');
-    return `<button class="cc tap" onclick="openCustomer('${c.id}')">${avatar(c)}
+    return `<button class="cc tap ${S.edit&&S.sel.has(c.id)?'sel':''}" data-id="${c.id}" onclick="${S.edit?'toggleSel':'openCustomer'}('${c.id}')">${S.edit?`<span class="selck">${ck}</span>`:''}${avatar(c)}
       <div style="min-width:0"><div class="nm">${esc(c.name||'(이름 없음)')}</div>
       <div class="meta">${esc(c.phone||'')}${c.phone?' · ':''}${v?fmtDate(v.date):''} · ${c.visits.length}회차</div>
+      <div class="tags">${gtags(c)}</div>
       ${q?'<span class="pill" style="background:var(--l2s);color:var(--l2);margin-top:5px">미전송</span>':''}</div>
       <div class="rt"><b style="color:${scoreColor(p)}">${p}</b><span>막힘지수</span></div></button>`}).join('')}</div>`;
 }
@@ -401,6 +415,14 @@ function openCustomer(id){
   const isToday = last && last.date===today();
   $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)this.remove()"><div class="sheet">
     <div class="row" style="gap:14px">${avatar(c)}<div><h2 style="margin:0">${esc(c.name||'(이름 없음)')}</h2><div class="muted">${esc(c.phone||'')} ${c.birth?'· '+fmtDate(c.birth)+' ('+ageOf(c.birth)+')':''}</div></div></div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn sm ghost" onclick="editCustomer('${c.id}',true)">✏️ 정보 수정</button>
+      ${Object.keys(GT).map(t=>`<button class="btn sm ghost" onclick="groupEdit('${t}','${c.id}')">${GT[t].icon} ${c[t]?GT[t].label+' 그룹 편집':GT[t].label+'으로 묶기'}</button>`).join('')}
+      <button class="btn sm danger" style="margin-left:auto" onclick="delCustomers(['${c.id}'])">🗑 삭제</button>
+    </div>
+    ${Object.keys(GT).filter(t=>c[t]).map(t=>{ const ms=groupMembers(t,c[t]).filter(m=>m!==c);
+      return `<div class="sechd" style="margin:14px 0 0">${GT[t].icon} ${esc(c[t])} · ${ms.length+1}명</div>
+      <div class="gchips">${ms.length?ms.map(m=>`<button class="btn sm ghost" onclick="openCustomer('${m.id}')">${esc(m.name||'(이름 없음)')}</button>`).join(''):'<span class="muted">아직 다른 구성원이 없습니다</span>'}</div>` }).join('')}
     <div class="acts" style="justify-content:stretch">
       ${isToday?`<button class="btn bigbtn" style="flex:1" onclick="openVisit('${last.id}')">오늘 차트 이어서 쓰기</button>`
                :`<button class="btn bigbtn" style="flex:1" onclick="startVisit()">＋ 오늘 새 측정 (${c.visits.length+1}회차)</button>`}
@@ -415,6 +437,102 @@ function openCustomer(id){
     <div class="acts"><button class="btn ghost" onclick="this.closest('.modal').remove()">닫기</button></div>
   </div></div>`;
 }
+/* ===== 고객 편집 · 가족/지인 그룹 ===== */
+// 그룹은 고객의 fam(가족)·fri(지인) 칸에 그룹 이름으로 저장. 같은 이름 = 같은 그룹
+const GT = { fam:{label:'가족',icon:'👪',bg:'#FBE4EC',fg:'#B0124F'}, fri:{label:'지인',icon:'🤝',bg:'#E3EEFF',fg:'#2A5DB0'} };
+const groupMembers = (t,name) => name ? DB.customers.filter(c=>c[t]===name) : [];
+const groupNames = t => [...new Set(DB.customers.map(c=>c[t]).filter(Boolean))];
+const gtags = c => Object.keys(GT).filter(t=>c[t]).map(t=>`<span class="pill" style="background:${GT[t].bg};color:${GT[t].fg}">${GT[t].icon} ${esc(c[t])}</span>`).join('');
+const matchQ = (c,q) => !q || (c.name||'').includes(q) || (c.fam||'').includes(q) || (c.fri||'').includes(q) || (c.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'§');
+const custById = id => DB.customers.find(c=>c.id===id);
+const closeModal = () => { $('#modal').innerHTML='' };
+function refreshHome(){ if(S.view==='home'){ const y=scrollY; renderHome(); scrollTo(0,y) } }
+
+function setEdit(on){ S.edit=on; S.sel.clear(); refreshHome() }
+function toggleSel(id){ S.sel.has(id)?S.sel.delete(id):S.sel.add(id);
+  const el=document.querySelector(`.cc[data-id="${id}"]`); el&&el.classList.toggle('sel',S.sel.has(id)); $('#abar').innerHTML=editBar(); vib() }
+function editBar(){ const n=S.sel.size, ids=`[...S.sel]`;
+  return `<div class="abar ebar"><span class="st"><b style="color:var(--ink);font-size:16px">${n}명 선택</b></span>
+    <button class="btn ghost" ${n===1?'':'disabled'} onclick="editCustomer(${ids}[0])">✏️ 수정</button>
+    <button class="btn ghost" ${n?'':'disabled'} onclick="groupEdit('fam',null,${ids})">👪 가족으로 묶기</button>
+    <button class="btn ghost" ${n?'':'disabled'} onclick="groupEdit('fri',null,${ids})">🤝 지인으로 묶기</button>
+    <button class="btn danger" ${n?'':'disabled'} onclick="delCustomers(${ids})">🗑 삭제</button>
+    <button class="btn" onclick="setEdit(false)">완료</button></div>` }
+
+function editCustomer(id,fromSheet){
+  const c=custById(id); if(!c) return; let g=c.gender==='M'?'M':'F';
+  $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)this.remove()"><div class="sheet"><h2>고객 정보 수정</h2>
+    <div class="info" style="margin-top:12px">
+      <div class="fld s4"><label>성명</label><input class="box" id="e_name" value="${esc(c.name)}" autocomplete="off"></div>
+      <div class="fld s2"><label>성별</label><div class="seg" id="e_gender"><button data-g="F" class="${g==='F'?'on':''}">여</button><button data-g="M" class="${g==='M'?'on':''}">남</button></div></div>
+      <div class="fld"><label>생년월일</label><input class="box" id="e_birth" inputmode="numeric" placeholder="예: 19780512" value="${esc((c.birth||'').replace(/\D/g,''))}" autocomplete="off"></div>
+      <div class="fld"><label>핸드폰</label><input class="box" id="e_phone" inputmode="numeric" placeholder="010-" value="${esc(c.phone)}" autocomplete="off"></div>
+      <div class="fld"><label>추천인</label><input class="box" id="e_ref" value="${esc(c.ref)}" autocomplete="off"></div>
+      <div class="fld"><label>쿠폰</label><input class="box" id="e_coupon" value="${esc(c.coupon)}" autocomplete="off"></div>
+    </div>
+    <div class="acts"><button class="btn ghost" id="e_cancel">취소</button><button class="btn" id="e_ok">저장</button></div></div></div>`;
+  $('#e_gender').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; g=b.dataset.g; [...$('#e_gender').children].forEach(x=>x.classList.toggle('on',x===b)) };
+  $('#e_cancel').onclick=()=>{ fromSheet?openCustomer(id):closeModal() };
+  $('#e_ok').onclick=()=>{
+    const bd=$('#e_birth').value.replace(/\D/g,''), birth=bd?parseDate(bd,true):'';
+    if(bd&&!birth){ toast('생년월일을 다시 확인해 주세요 (예: 19780512)'); return }
+    const ph=$('#e_phone').value.replace(/\D/g,'');
+    const dup=ph.length>=10 && DB.customers.find(x=>x!==c&&(x.phone||'').replace(/\D/g,'')===ph);
+    c.name=$('#e_name').value.trim(); c.gender=g; c.birth=birth||''; c.phone=ph.length>3?fmtPhone(ph):''; c.ref=$('#e_ref').value.trim(); c.coupon=$('#e_coupon').value.trim();
+    S.sel.clear(); save(true); refreshHome(); fromSheet?openCustomer(id):closeModal();   // 수정 뒤에는 선택을 풀어 실수로 지우는 일을 막음
+    toast(dup?`수정했습니다 · ${dup.name||'다른 고객'}님과 전화번호가 같아요`:'수정했습니다', dup?3200:1800);
+  };
+}
+
+function delCustomers(ids){
+  const list=ids.map(custById).filter(Boolean); if(!list.length) return;
+  const visits=list.reduce((a,c)=>a+c.visits.length,0), queued=list.reduce((a,c)=>a+c.visits.filter(v=>v.send?.state==='queued').length,0);
+  const names=list.slice(0,5).map(c=>esc(c.name||'(이름 없음)')).join(', ')+(list.length>5?` 외 ${list.length-5}명`:'');
+  $('#modal').innerHTML=`<div class="modal"><div class="sheet"><h2>${list.length===1?`${names}님의 모든 기록을 삭제할까요?`:`고객 ${list.length}명의 모든 기록을 삭제할까요?`}</h2>
+    ${list.length>1?`<p style="font-size:17px">${names}</p>`:''}
+    <p class="muted">측정 기록 ${visits}건이 함께 삭제되며 되돌릴 수 없습니다. (이미 회사로 보낸 메일은 남아 있어요)</p>
+    ${queued?`<p style="color:var(--l3);font-weight:700">아직 회사로 보내지 않은 차트 ${queued}건도 함께 삭제됩니다.</p>`:''}
+    <div class="acts"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn danger" id="delok">삭제</button></div></div></div>`;
+  $('#delok').onclick=()=>{ DB.customers=DB.customers.filter(c=>!list.includes(c)); list.forEach(c=>S.sel.delete(c.id));
+    save(true); closeModal(); refreshHome(); toast(`${list.length}명 삭제했습니다`) };
+}
+
+// t: 'fam' | 'fri' · baseId: 고객 창에서 열었을 때 그 고객 · preIds: 목록에서 선택한 고객들
+let GE=null;
+function groupEdit(t,baseId,preIds){
+  const pre=[...(preIds||[]), ...(baseId?[baseId]:[])].map(custById).filter(Boolean); if(!pre.length) return;
+  const first=baseId?custById(baseId):pre[0];
+  const orig=(pre.find(c=>c[t])||{})[t]||'';                       // 이미 속한 그룹이 있으면 그 그룹을 편집
+  GE={ t, baseId, orig, q:'', sel:new Set([...groupMembers(t,orig), ...pre].map(c=>c.id)) };
+  const L=GT[t], others=groupNames(t).filter(n=>n!==orig);
+  $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)this.remove()"><div class="sheet"><h2>${L.icon} ${L.label} 그룹 ${orig?'편집':'만들기'}</h2>
+    <div class="fld" style="margin-top:12px"><label>그룹 이름</label><input class="box" id="g_name" value="${esc(orig||((first.name||'').trim()?first.name.trim()+' '+L.label:''))}" placeholder="예: 홍길동 ${L.label}" autocomplete="off"></div>
+    ${others.length?`<div class="muted" style="margin-top:10px">이미 있는 ${L.label} 그룹에 넣으려면 누르세요</div><div class="gchips">${others.map(n=>`<button class="btn sm ghost" data-join="${esc(n)}">${L.icon} ${esc(n)} · ${groupMembers(t,n).length}명</button>`).join('')}</div>`:''}
+    <div class="sechd" style="margin:16px 0 0;display:flex;align-items:center;gap:10px"><span>구성원 <b id="g_cnt" style="color:var(--wine)"></b></span><span style="flex:1"></span>
+      <input class="box" id="g_q" placeholder="이름·전화 검색" style="height:44px;font-size:16px;font-weight:500;width:min(52%,240px)" autocomplete="off"></div>
+    <div class="glist" id="g_list"></div>
+    <div class="acts">${orig?`<button class="btn danger" id="g_del" style="margin-right:auto">그룹 해제</button>`:''}<button class="btn ghost" id="g_cancel">취소</button><button class="btn" id="g_ok">저장</button></div></div></div>`;
+  const draw=()=>{ const q=GE.q.trim();
+    $('#g_cnt').textContent=GE.sel.size+'명';
+    $('#g_list').innerHTML=DB.customers.filter(c=>GE.sel.has(c.id)||matchQ(c,q)).sort((a,b)=>(GE.sel.has(b.id)-GE.sel.has(a.id))||(b.updated||0)-(a.updated||0)).map(c=>
+      `<button class="grow ${GE.sel.has(c.id)?'on':''}" data-id="${c.id}"><span class="selck">${ck}</span><b>${esc(c.name||'(이름 없음)')}</b><span class="muted">${esc(c.phone||'')}</span>
+        ${c[t]&&c[t]!==orig?`<span class="pill" style="margin-left:auto;background:${L.bg};color:${L.fg}">현재 ${esc(c[t])}</span>`:''}</button>`).join('') };
+  draw();
+  $('#g_list').onclick=e=>{ const b=e.target.closest('.grow'); if(!b) return; const id=b.dataset.id; GE.sel.has(id)?GE.sel.delete(id):GE.sel.add(id); vib(); draw() };
+  $('#g_q').oninput=e=>{ GE.q=e.target.value; draw() };
+  document.querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>{ const n=b.dataset.join; $('#g_name').value=n; groupMembers(t,n).forEach(c=>GE.sel.add(c.id)); draw(); toast(`${n}에 합칩니다 · 저장을 누르세요`) });
+  const done=msg=>{ S.sel.clear(); save(true); refreshHome(); baseId&&custById(baseId)?openCustomer(baseId):closeModal(); toast(msg,2200) };
+  $('#g_cancel').onclick=()=>{ baseId?openCustomer(baseId):closeModal() };
+  if(orig) $('#g_del').onclick=()=>{ groupMembers(t,orig).forEach(c=>{ delete c[t] }); done(`${orig} 그룹을 해제했습니다`) };
+  $('#g_ok').onclick=()=>{
+    const name=$('#g_name').value.trim(); if(!name){ toast('그룹 이름을 입력해 주세요'); $('#g_name').focus(); return }
+    if(!GE.sel.size){ toast('구성원을 한 명 이상 선택해 주세요'); return }
+    if(orig) groupMembers(t,orig).forEach(c=>{ if(!GE.sel.has(c.id)) delete c[t] });     // 체크를 푼 사람은 그룹에서 뺌
+    DB.customers.forEach(c=>{ if(GE.sel.has(c.id)) c[t]=name });
+    done(`${L.icon} ${name} · ${groupMembers(t,name).length}명`);
+  };
+}
+
 function sendBadge(v){
   const s=v.send?.state;
   if(s==='sent') return `<span class="pill" style="background:var(--okS);color:var(--ok)">✓ 전송${v.send.dirty?' (수정됨)':''}</span>`;
@@ -652,7 +770,7 @@ function mergeInto(oid){
   const prev=o.visits[o.visits.length-1];
   if(prev){ if(!v.water) v.water=prev.water||''; if(!v.yang) v.yang=prev.yang||''; if(!v.bed) v.bed=prev.bed||''; if(!v.bed2) v.bed2=prev.bed2||''; if(!Object.keys(v.grave||{}).length) v.grave=JSON.parse(JSON.stringify(prev.grave||{})) }
   o.visits.push(v); o.visits.sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
-  ['name','birth','ref','coupon'].forEach(k=>{ if(!o[k]&&c[k]) o[k]=c[k] });
+  ['name','birth','ref','coupon','fam','fri'].forEach(k=>{ if(!o[k]&&c[k]) o[k]=c[k] });
   if(!c.visits.length) DB.customers=DB.customers.filter(x=>x!==c);
   o.updated=Date.now(); S.cid=o.id; save(true); render(); toast(`${o.name} 고객님 기록에 합쳤어요`);
 }
@@ -999,7 +1117,7 @@ function mailParts(c,v){
     <h2 style="color:#8E1F2B;margin:0 0 10px">ELSM 측정 차트 — ${esc(c.name)} (${n}회차)</h2>
     <table style="border-collapse:collapse;border:1px solid #E6DACB">
     ${row('성명',esc(c.name)+' ('+(c.gender==='M'?'남':'여')+')')}${row('핸드폰',esc(c.phone))}${row('생년월일',c.birth?fmtDate(c.birth)+' ('+ageOf(c.birth)+')':'')}
-    ${row('치유 일자',fmtDate(v.date))}${row('추천인/쿠폰',esc([c.ref,c.coupon].filter(Boolean).join(' / ')))}${row('SNS 동의',c.sns?'동의':'미동의')}
+    ${row('치유 일자',fmtDate(v.date))}${row('추천인/쿠폰',esc([c.ref,c.coupon].filter(Boolean).join(' / ')))}${row('SNS 동의',c.sns?'동의':'미동의')}${(c.fam||c.fri)?row('가족·지인 그룹',esc([c.fam,c.fri].filter(Boolean).join(' / '))):''}
     ${row('몸의 기 / 에너지 / 미주신경',NUMS.map(k=>`${k} <b>${fmtNum(v.num?.[k])||'-'}</b>`).join(' · '))}
     ${row('막힘지수',`<b>${p}</b>/100`)}
     ${marks.map(m=>row(`${LV[m.k].name}`,`<span style="color:${LV[m.k].c};font-weight:bold">${m.list.map(esc).join(', ')}</span>`)).join('')}
@@ -1045,7 +1163,7 @@ async function postChart(c,v,url){
   const m=mailParts(c,v);
   const body={ token:SET.token, to:SET.companyEmail, subject:m.subject, html:m.html, text:m.text,
     filename:reportName(c,v), image:url.split(',')[1],
-    record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns},
+    record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns,family:c.fam||'',friend:c.fri||''},
       visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,open:openList(v),bed:sleepText(v),water:v.water,yang:v.yang,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),30000);
