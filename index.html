@@ -156,11 +156,12 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .env .card + .card{margin-top:0}
 .beds{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 .bedbox{min-width:0}
+@media (max-width:520px){.beds{grid-template-columns:1fr}}
 .who{text-align:center;font-weight:900;font-size:16px;margin-bottom:20px}
 .who.h{color:#2A5DB0}.who.w{color:#C2185B}
 .compass{position:relative;width:min(100%,270px);aspect-ratio:1/1;margin:0 auto}
 .bedpad{position:absolute;inset:13%;background-image:none;border-style:solid}
-.dirb{position:absolute;transform:translate(-50%,-50%);min-width:44px;height:36px;padding:0 6px;border-radius:18px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:14px;z-index:3}
+.dirb{position:absolute;transform:translate(-50%,-50%);min-width:42px;height:36px;padding:0 4px;border-radius:18px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:14px;white-space:nowrap;z-index:3}
 .dirb.on{background:var(--wine);border-color:var(--wine);color:#fff}
 [data-who="bed"] .dirb.on{background:#2A5DB0;border-color:#2A5DB0}[data-who="bed2"] .dirb.on{background:#C2185B;border-color:#C2185B}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
@@ -265,7 +266,11 @@ const SERVICES = [
   {id:'grave',name:'묘지 수맥차단',p:50000}
 ];
 const WATER = ['강','중','약','없음'];
-const DIRS = ['북','북동','동','남동','남','남서','서','북서'];
+const DIRS = ['12시','1시','2시','3시','4시','5시','6시','7시','8시','9시','10시','11시'];
+// 예전 8방위 기록 → 시간 표시로 변환 (대각선은 '1시30분' 식으로 보존)
+const OLD_DIRS = {'북':'12시','북동':'1시30분','동':'3시','남동':'4시30분','남':'6시','남서':'7시30분','서':'9시','북서':'10시30분'};
+const dirAngle = d => { const m=/^(\d{1,2})시(?:(\d{1,2})분)?$/.exec(d||''); return m ? ((+m[1]%12)*30+(+(m[2]||0))*.5) : null };
+function migrateDirs(list){ let n=0; (list||[]).forEach(c=>(c&&Array.isArray(c.visits)?c.visits:[]).forEach(v=>['bed','bed2'].forEach(k=>{ if(v&&OLD_DIRS[v[k]]){ v[k]=OLD_DIRS[v[k]]; n++ } }))); return n }
 const GRAVE_ROWS = ['친가','처가','외가','본가','시가'];
 const GRAVE_COLS = ['부','모','조부','조모','증조·고조'];
 const PEN_COLORS = ['#D11F2F','#1F4FB8','#222222'];
@@ -293,6 +298,7 @@ let SET = { staff:'', companyEmail:DEFAULT_TO, endpoint:'', token:'' };
 function load(){
   try{ DB.customers = JSON.parse(localStorage.getItem(LSKEY)||'[]') }catch(e){ DB.customers=[] }
   DB.customers = DB.customers.filter(c=>c&&Array.isArray(c.visits)&&!isBlankCustomer(c));
+  if(migrateDirs(DB.customers)){ try{ localStorage.setItem(LSKEY, JSON.stringify(DB.customers)) }catch(e){} }
   try{ Object.assign(SET, JSON.parse(localStorage.getItem(SETKEY)||'{}')) }catch(e){}
   if(!SET.companyEmail) SET.companyEmail=DEFAULT_TO;
 }
@@ -706,10 +712,10 @@ function sizePad(p){
   p.w=r.width; p.h=r.height; p.cv.width=Math.round(r.width*d); p.cv.height=Math.round(r.height*d);
   p.ctx.setTransform(d,0,0,d,0,0); redraw(p);
 }
-const DIRPOS=[[50,5],[93,7],[95,50],[93,93],[50,95],[7,93],[5,50],[7,7]];
-const SLEEPERS=[['bed','남편','h','#2A5DB0'],['bed2','아내','w','#C2185B']];
+const DIRPOS=DIRS.map((_,i)=>{ const a=i*30*Math.PI/180, sx=Math.sin(a), cy=-Math.cos(a), m=Math.max(Math.abs(sx),Math.abs(cy)); return [+(50+45*sx/m).toFixed(1), +(50+45*cy/m).toFixed(1)] });
+const SLEEPERS=[['bed','본인','h','#2A5DB0'],['bed2','배우자','w','#C2185B']];
 function drawBedWM(g,w,h,dir,col){
-  const i=DIRS.indexOf(dir), a=(i<0?0:i*45)*Math.PI/180, s=Math.min(w,h), bw=s*.4, bh=s*.58;
+  const deg=dirAngle(dir), i=deg===null?-1:0, a=(deg||0)*Math.PI/180, s=Math.min(w,h), bw=s*.4, bh=s*.58;
   g.save(); g.translate(w/2,h/2);
   g.save(); g.globalAlpha=.2; g.strokeStyle='#8E1F2B'; g.fillStyle='#8E1F2B'; g.lineWidth=Math.max(1.5,s*.012);
   const rr=(x,y,ww,hh,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+ww,y,x+ww,y+hh,r); g.arcTo(x+ww,y+hh,x,y+hh,r); g.arcTo(x,y+hh,x,y,r); g.arcTo(x,y,x+ww,y,r); g.closePath() };
@@ -913,7 +919,7 @@ async function saveImage(){
 }
 
 /* ================= 메일 본문 ================= */
-const sleepText=v=>[['남편',v.bed],['아내',v.bed2]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' / ')||'-';
+const sleepText=v=>[['본인',v.bed],['배우자',v.bed2]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' / ')||'-';
 function mailParts(c,v){
   const n=c.visits.indexOf(v)+1, p=pct(v);
   const subject=`[ELSM 측정차트] ${c.name||'(이름없음)'} · ${fmtDate(v.date)} · ${n}회차 · 막힘 ${p}`;
@@ -1030,7 +1036,7 @@ function exportData(){
 }
 function importData(){
   const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
-  i.onchange=async()=>{ try{ const d=JSON.parse(await i.files[0].text()); const list=d.customers||d; if(!Array.isArray(list)) throw 0;
+  i.onchange=async()=>{ try{ const d=JSON.parse(await i.files[0].text()); const list=d.customers||d; if(!Array.isArray(list)) throw 0; migrateDirs(list);
     const ids=new Set(DB.customers.map(c=>c.id)); let n=0; list.forEach(c=>{ if(!ids.has(c.id)){ DB.customers.push(c); n++ } });
     save(true); render(); toast(`${n}명의 고객 기록을 불러왔어요`) }catch(e){ toast('백업 파일을 읽을 수 없어요') } };
   i.click();
