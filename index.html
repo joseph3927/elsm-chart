@@ -133,13 +133,19 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .num .v.empty{color:#C9BBAE;font-weight:500;font-size:22px}
 .num .d{font-size:13px;color:var(--sub)}
 .kilist{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px}
-.kcol{display:grid;grid-template-columns:max-content repeat(3,46px);column-gap:5px;align-content:start}
+.kcol{display:grid;grid-template-columns:max-content repeat(3,46px) 54px;column-gap:5px;align-content:start}
+.khd{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:end;padding-bottom:3px}
+.khd span{font-size:12px;font-weight:700;color:var(--sub);text-align:center;line-height:1.2}
+.khd .h3{grid-column:2/5}.khd .h1{grid-column:5;color:var(--ok)}
 .kcol .kr{grid-column:1/-1;grid-template-columns:subgrid}
-.kr{break-inside:avoid;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px);gap:4px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--line)}
+.kr{break-inside:avoid;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,40px) 48px;gap:4px;align-items:center;padding:3px 0;border-bottom:1px dashed var(--line)}
 .kr .nm{font-size:15.5px;font-weight:500;display:flex;align-items:center;gap:3px;min-width:0;line-height:1.15}
 .kr .nm .prev{font-size:11px;color:#A8998C;padding:0 1px;font-weight:700;white-space:nowrap}
 .kr.dim .nm{color:#BDAFA3}
-.kr.dim .kb{opacity:.55}
+.kr.dim .kb,.kr.dim .ko{opacity:.55}
+.ko{height:46px;margin-left:5px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;display:grid;place-items:center}
+.ko svg{width:22px;height:22px;opacity:0}
+.ko.on{background:var(--ok);border-color:var(--ok)}.ko.on svg{opacity:1}
 .kb{height:46px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-size:15px;font-weight:800;color:#A8998C;display:grid;place-items:center;line-height:1}
 .kb.l1.on{background:var(--l1);border-color:var(--l1);color:#fff}
 .kb.l2.on{background:var(--l2);border-color:var(--l2);color:#fff}
@@ -154,12 +160,11 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .kisum b.big{font-size:26px}
 
 /* 환경 */
-.env{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:14px}
+.env{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:14px}
 @media (max-width:640px){.env{grid-template-columns:1fr}}
 .env .card + .card{margin-top:0}
 .env .waterc{display:flex;flex-direction:column}
-.env .waterc .water{flex:1;grid-auto-rows:minmax(44px,1fr)}
-.env .waterc .water button{height:auto;min-height:44px}
+.env .waterc .water{flex:1}
 .beds{display:grid;grid-template-columns:1fr 1fr;gap:30px}
 .bedbox{min-width:0}
 @media (max-width:520px){.beds{grid-template-columns:1fr}}
@@ -173,13 +178,15 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .dirs button{height:44px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:700;font-size:15px}
 .dirs button.on{background:var(--wine);border-color:var(--wine);color:#fff}
-.water{display:grid;grid-template-columns:1fr;gap:8px}
-.water{gap:6px}
-.water button{height:44px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:900;font-size:17px}
+.water{display:flex;flex-direction:column;gap:12px}
+.wg{flex:1;display:flex;flex-direction:column;gap:6px}
+.wl{font-size:15px;font-weight:900;color:var(--sub)}
+.wb{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.water button{min-height:52px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:900;font-size:18px}
+.water button.on.wy{background:var(--ok);border-color:var(--ok);color:#fff}
 .water button.on.w0{background:var(--l3);border-color:var(--l3);color:#fff}
 .water button.on.w1{background:var(--l2);border-color:var(--l2);color:#fff}
 .water button.on.w2{background:var(--l1);border-color:var(--l1);color:#fff}
-.water button.on.w3{background:#6F6A78;border-color:#6F6A78;color:#fff}
 table.gt{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}
 table.gt th{font-size:14px;color:var(--sub);font-weight:700;padding:2px 0}
 table.gt tr th:first-child{width:52px;font-size:16px;color:var(--ink)}
@@ -271,12 +278,12 @@ const SERVICES = [
   {id:'home',name:'집·사무실 수맥차단',p:50000},
   {id:'grave',name:'묘지 수맥차단',p:50000}
 ];
-const WATER = ['강','중','약','없음'];
+const WATER = ['강','중','약'], YANG = ['약','중','강'];
 const DIRS = ['12시','1시','2시','3시','4시','5시','6시','7시','8시','9시','10시','11시'];
 // 예전 8방위 기록 → 시간 표시로 변환 (대각선은 '1시30분' 식으로 보존)
 const OLD_DIRS = {'북':'12시','북동':'1시30분','동':'3시','남동':'4시30분','남':'6시','남서':'7시30분','서':'9시','북서':'10시30분'};
 const dirAngle = d => { const m=/^(\d{1,2})시(?:(\d{1,2})분)?$/.exec(d||''); return m ? ((+m[1]%12)*30+(+(m[2]||0))*.5) : null };
-function migrateDirs(list){ let n=0; (list||[]).forEach(c=>(c&&Array.isArray(c.visits)?c.visits:[]).forEach(v=>['bed','bed2'].forEach(k=>{ if(v&&OLD_DIRS[v[k]]){ v[k]=OLD_DIRS[v[k]]; n++ } }))); return n }
+function migrateDirs(list){ let n=0; (list||[]).forEach(c=>(c&&Array.isArray(c.visits)?c.visits:[]).forEach(v=>{ ['bed','bed2'].forEach(k=>{ if(v&&OLD_DIRS[v[k]]){ v[k]=OLD_DIRS[v[k]]; n++ } }); if(v&&v.water==='없음'){ v.water=''; n++ } })); return n }
 const GRAVE_ROWS = ['친가','처가','외가','본가','시가'];
 const GRAVE_COLS = ['부','모','조부','조모','증조·고조'];
 const PEN_COLORS = ['#D11F2F','#1F4FB8','#222222'];
@@ -330,8 +337,8 @@ const pct = v => Math.round(score(v)/MAX_SCORE*100);
 const svcTotal = v => (v.svc||[]).reduce((a,id)=>a+(SERVICES.find(s=>s.id===id)?.p||0),0);
 const scoreColor = p => p>=50?'var(--l3)':p>=25?'var(--l2)':p>0?'var(--l1)':'var(--sub)';
 function newVisit(prev){
-  return { id:uid(), date:today(), num:{}, numNeg:{}, ki:{}, cancer:false, cancerNote:'', ink:{}, points:[],
-    bed: prev?.bed||'', bed2: prev?.bed2||'', water: prev?.water||'', grave: prev ? JSON.parse(JSON.stringify(prev.grave||{})) : {},
+  return { id:uid(), date:today(), num:{}, numNeg:{}, ki:{}, open:{}, cancer:false, cancerNote:'', ink:{}, points:[],
+    bed: prev?.bed||'', bed2: prev?.bed2||'', water: prev?.water||'', yang: prev?.yang||'', grave: prev ? JSON.parse(JSON.stringify(prev.grave||{})) : {},
     svc:[], paid:false, memo:'', send:null, created:Date.now() };
 }
 function touch(){ const c=C(); if(c){ c.updated=Date.now(); const v=V(); if(v&&v.send&&v.send.state==='sent') v.send.dirty=true } save() }
@@ -345,7 +352,7 @@ function cleanupEmpty(){
   const c=C(); if(!c) return;
   if(isBlankCustomer(c)){ DB.customers=DB.customers.filter(x=>x!==c); save(true) }
 }
-const isBlankVisit = v => !Object.keys(v.ki||{}).length && !Object.keys(v.num||{}).length && !Object.values(v.ink||{}).some(a=>a&&a.length) && !(v.svc||[]).length && !v.memo && !v.cancer;
+const isBlankVisit = v => !Object.keys(v.ki||{}).length && !Object.keys(v.open||{}).length && !Object.keys(v.num||{}).length && !Object.values(v.ink||{}).some(a=>a&&a.length) && !(v.svc||[]).length && !v.memo && !v.cancer;
 const isBlankCustomer = c => !c.name && !c.phone && c.visits.every(isBlankVisit);
 function render(){
   $('#modal').innerHTML=''; closeKeypad(true);
@@ -421,7 +428,7 @@ function openVisit(vid){ S.vid=vid; go('chart') }
 function renderChart(){
   const c=C(), v=V(); if(!c||!v){ S.view='home'; return renderHome() }
   const idx=c.visits.indexOf(v), pv=prevOf(c,v);
-  v.ink=v.ink||{}; v.num=v.num||{}; v.numNeg=v.numNeg||{}; v.ki=v.ki||{}; v.grave=v.grave||{}; v.svc=v.svc||[];
+  v.ink=v.ink||{}; v.num=v.num||{}; v.numNeg=v.numNeg||{}; v.ki=v.ki||{}; v.open=v.open||{}; v.grave=v.grave||{}; v.svc=v.svc||[];
   updateTitle();
   const bmh='min(62vh, 640px)';
   $('#app').innerHTML=`
@@ -463,7 +470,7 @@ function renderChart(){
       <div class="ch"><h3><span class="no">2</span>氣 막힘 상태</h3><span class="sp"></span>
         </div>
       <div class="nums">${NUMS.map(k=>numTile(k,v,pv)).join('')}</div>
-      <div class="kilist" id="kilist">${[0,1,2].map(j=>`<div class="kcol">${ITEMS.slice(j*12,j*12+12).map(it=>kiRow(it,v,pv,c)).join('')}</div>`).join('')}</div>
+      <div class="kilist" id="kilist">${[0,1,2].map(j=>`<div class="kcol"><div class="khd"><span></span><span class="h3">치유 전</span><span class="h1">치유 후<br>기혈뚫림</span></div>${ITEMS.slice(j*12,j*12+12).map(it=>kiRow(it,v,pv,c)).join('')}</div>`).join('')}</div>
       <div class="cancer">
         <button class="toggle ${v.cancer?'on':''}" id="f_cancer"><span class="ck">${ck}</span><b>암 여부</b></button>
         <input class="box" id="f_cancerNote" style="font-size:17px;font-weight:500" placeholder="부위·메모 (선택)" value="${esc(v.cancerNote)}">
@@ -485,8 +492,11 @@ function renderChart(){
 
    <section class="full env">
     <div class="card waterc">
-      <div class="ch"><h3><span class="no">4</span>집 수맥</h3></div>
-      <div class="water" id="f_water">${WATER.map((w,i)=>`<button class="w${i} ${v.water===w?'on':''}" data-w="${w}">${w}</button>`).join('')}</div>
+      <div class="ch"><h3><span class="no">4</span>집 수맥·양기</h3></div>
+      <div class="water" id="f_water">
+        <div class="wg"><span class="wl">수맥</span><div class="wb">${WATER.map((w,i)=>`<button class="w${i} ${v.water===w?'on':''}" data-g="water" data-w="${w}" aria-label="수맥 ${w}">${w}</button>`).join('')}</div></div>
+        <div class="wg"><span class="wl" style="color:var(--ok)">양기</span><div class="wb">${YANG.map(w=>`<button class="wy ${v.yang===w?'on':''}" data-g="yang" data-w="${w}" aria-label="양기 ${w}">${w}</button>`).join('')}</div></div>
+      </div>
     </div>
     <div class="card grave">
       <div class="ch"><h3><span class="no">5</span>조상 묘지 풍수</h3></div>
@@ -538,12 +548,15 @@ function kiRow(it,v,pv,c){
   const x=+v.ki[it]||0, px=+(pv?.ki?.[it])||0;
   const dim=(c.gender==='M'&&it.startsWith('♀'))||(c.gender!=='M'&&it.startsWith('♂'));
   return `<div class="kr v${x} ${dim?'dim':''}" data-it="${esc(it)}"><span class="nm">${esc(it)}${px?`<span class="prev" title="지난 회차">(${LV[px].name})</span>`:''}</span>
-    ${[1,2,3].map(k=>`<button class="kb l${k} ${x===k?'on':''}" data-k="${k}" aria-label="${esc(it)} ${LV[k].name}">${LV[k].name}</button>`).join('')}</div>`;
+    ${[1,2,3].map(k=>`<button class="kb l${k} ${x===k?'on':''}" data-k="${k}" aria-label="${esc(it)} ${LV[k].name}">${LV[k].name}</button>`).join('')}
+    <button class="ko ${v.open?.[it]?'on':''}" aria-label="${esc(it)} 기혈뚫림">${ck}</button></div>`;
 }
+const openList = v => ITEMS.filter(it=>v.open?.[it]);
 function updateKiSum(){
   const v=V(); const p=pct(v); const cnt=[1,2,3].map(k=>ITEMS.filter(it=>+v.ki[it]===k).length);
   $('#kisum').innerHTML=`<span class="muted">막힘지수</span><b class="big" style="color:${scoreColor(p)}">${p}</b><span class="muted">/100</span><span style="flex:1"></span>
-    ${[1,2,3].map((k,i)=>`<span class="pill" style="background:${['','var(--l1s)','var(--l2s)','var(--l3s)'][k]};color:${LV[k].c}">${LV[k].name} ${cnt[i]}</span>`).join('')}`;
+    ${[1,2,3].map((k,i)=>`<span class="pill" style="background:${['','var(--l1s)','var(--l2s)','var(--l3s)'][k]};color:${LV[k].c}">${LV[k].name} ${cnt[i]}</span>`).join('')}
+    <span class="pill" style="background:var(--okS);color:var(--ok)">기혈뚫림 ${openList(v).length}</span>`;
 }
 function bindChart(){
   const c=C();
@@ -561,6 +574,9 @@ function bindChart(){
   $('#f_paid').onclick=e=>{ const v=V(); v.paid=!v.paid; e.currentTarget.classList.toggle('on',v.paid); vib(); touch() };
   // 氣 막힘: 누르면 표시 / 같은 칸 다시 누르면 지움
   $('#kilist').addEventListener('click',e=>{
+    const o=e.target.closest('.ko');
+    if(o){ const it=o.closest('.kr').dataset.it, v=V(); v.open=v.open||{};      // 치유 후 기혈뚫림 체크
+      if(v.open[it]) delete v.open[it]; else v.open[it]=true; o.classList.toggle('on',!!v.open[it]); vib(); touch(); updateKiSum(); return }
     const b=e.target.closest('.kb'); if(!b) return;
     const row=b.closest('.kr'), it=row.dataset.it, k=+b.dataset.k, v=V();
     const nx = (+v.ki[it]===k) ? 0 : k;
@@ -572,8 +588,8 @@ function bindChart(){
   $('#f_dirs').onclick=e=>{ const b=e.target.closest('.dirb'); if(!b) return; const v=V(), cp=b.closest('.compass'), key=cp.dataset.who;
     v[key] = v[key]===b.dataset.d ? '' : b.dataset.d;
     cp.querySelectorAll('.dirb').forEach(x=>x.classList.toggle('on',x.dataset.d===v[key])); PADS[key]&&redraw(PADS[key]); vib(); touch() };
-  $('#f_water').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const v=V(); v.water = v.water===b.dataset.w ? '' : b.dataset.w;
-    [...$('#f_water').children].forEach(x=>x.classList.toggle('on',x.dataset.w===v.water)); vib(); touch() };
+  $('#f_water').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const v=V(), g=b.dataset.g; v[g] = v[g]===b.dataset.w ? '' : b.dataset.w;   // 수맥·양기 각각 따로 선택
+    $('#f_water').querySelectorAll(`button[data-g="${g}"]`).forEach(x=>x.classList.toggle('on',x.dataset.w===v[g])); vib(); touch() };
   $('#f_grave').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const v=V(), k=b.dataset.k;
     if(v.grave[k]) delete v.grave[k]; else v.grave[k]=true; b.classList.toggle('on',!!v.grave[k]); vib(); touch() };
   $('#f_svc').onclick=e=>{ const b=e.target.closest('.svc'); if(!b) return; const v=V(), id=b.dataset.s;
@@ -632,7 +648,7 @@ function mergeInto(oid){
   const c=C(), v=V(), o=DB.customers.find(x=>x.id===oid);
   c.visits=c.visits.filter(x=>x!==v);
   const prev=o.visits[o.visits.length-1];
-  if(prev){ if(!v.water) v.water=prev.water||''; if(!v.bed) v.bed=prev.bed||''; if(!v.bed2) v.bed2=prev.bed2||''; if(!Object.keys(v.grave||{}).length) v.grave=JSON.parse(JSON.stringify(prev.grave||{})) }
+  if(prev){ if(!v.water) v.water=prev.water||''; if(!v.yang) v.yang=prev.yang||''; if(!v.bed) v.bed=prev.bed||''; if(!v.bed2) v.bed2=prev.bed2||''; if(!Object.keys(v.grave||{}).length) v.grave=JSON.parse(JSON.stringify(prev.grave||{})) }
   o.visits.push(v); o.visits.sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
   ['name','birth','ref','coupon'].forEach(k=>{ if(!o[k]&&c[k]) o[k]=c[k] });
   if(!c.visits.length) DB.customers=DB.customers.filter(x=>x!==c);
@@ -913,14 +929,16 @@ async function buildReport(c,v){
   R(lx,by+36,lw2,bhBox+20,null,LINE);
   // 氣 막힘 표
   const rows=[...NUMS.map(k=>({k,num:true})),...ITEMS.map(k=>({k})),{k:'암 여부',cancer:true}];
-  R(rx,by,rw,36,HEAD,LINE); T('氣 막힘 상태 ( 약, 중, 심각 )',rx+rw/2,by+18,19,{w:700,c:'#8E1F2B',a:'center'});
-  const kh=(bhBox+20)/rows.length, kx=rx+rw*0.52;
+  R(rx,by,rw,36,HEAD,LINE); T('氣 막힘 상태 ( 치유 전: 약·중·심각  |  치유 후: 기혈뚫림 )',rx+rw/2,by+18,16,{w:700,c:'#8E1F2B',a:'center'});
+  const kh=(bhBox+20)/rows.length, kx=rx+rw*0.52, kx2=kx+(rx+rw-kx)*0.5;
   rows.forEach((r,i)=>{ const y=by+36+i*kh; const lvv=+(v.ki?.[r.k])||0;
     R(rx,y,kx-rx,kh,lvv?['','#FFF3C7','#FFE3CF','#FBDCE0'][lvv]:null,LINE); R(kx,y,rx+rw-kx,kh,null,LINE);
     T(r.k,(rx+kx)/2,y+kh/2,16,{w:lvv?700:500,a:'center'});
     if(r.num){ const n=v.num?.[r.k]; if(n!==undefined&&n!=='') T(fmtNum(n),kx+18,y+kh/2,19,{w:900,c:+n<0?'#2A5DB0':'#8E1F2B'}) }
     else if(r.cancer){ if(v.cancer) T('✓ '+(v.cancerNote||''),kx+18,y+kh/2,16,{w:900,c:'#D23B4E'}) }
-    else if(lvv){ T(LV[lvv].name,kx+18,y+kh/2,18,{w:900,c:LV[lvv].c}) }
+    else { g.strokeStyle=LINE; g.lineWidth=1; g.beginPath(); g.moveTo(kx2,y); g.lineTo(kx2,y+kh); g.stroke();
+      if(lvv) T(LV[lvv].name,kx+18,y+kh/2,18,{w:900,c:LV[lvv].c});
+      if(v.open?.[r.k]) T('✓ 기혈뚫림',kx2+14,y+kh/2,15,{w:900,c:'#2C8A57'}) }
   });
   // 수면 방향 · 수맥 · 묘지
   const ey=by+36+bhBox+20+16, eh=300, sw=456;
@@ -929,9 +947,11 @@ async function buildReport(c,v){
   SLEEPERS.forEach(([key,who,,col],j)=>{ const bs=210, bx=lx+12+j*(bs+12);
     T(who+(v[key]?' · 머리 '+v[key]:''),bx+bs/2,ey+54,15,{w:900,c:col,a:'center'});
     g.save(); g.translate(bx,ey+68); drawBedWM(g,bs,bs,v[key],col); (v.ink?.[key]||[]).forEach(s=>drawStroke(g,s,bs,bs)); g.restore() });
-  const wx=lx+sw+10; R(wx,ey,80,36,HEAD,LINE); T('집 수맥',wx+40,ey+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(wx,ey+36,80,eh-36,null,LINE);
-  WATER.forEach((w,i)=>{ const y=ey+36+30+i*60; if(v.water===w){ g.strokeStyle='#D23B4E'; g.lineWidth=3; g.beginPath(); g.arc(wx+40,y,22,0,7); g.stroke() } T(w,wx+40,y,w==='없음'?17:21,{w:700,a:'center'}) });
-  const gx=wx+90, gw=W-40-gx; R(gx,ey,gw,36,HEAD,LINE); T('조상 묘지 풍수',gx+gw/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
+  const wx=lx+sw+10, ww=130; R(wx,ey,ww,36,HEAD,LINE); T('집 수맥·양기',wx+ww/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'}); R(wx,ey+36,ww,eh-36,null,LINE);
+  [['수맥',WATER,v.water,'#D23B4E'],['양기',YANG,v.yang,'#2C8A57']].forEach(([lab,list,cur,col],j)=>{ const cx=wx+j*ww/2, cw2=ww/2;
+    R(cx,ey+36,cw2,30,'#FBF6EC',LINE); T(lab,cx+cw2/2,ey+51,15,{w:700,c:col,a:'center'}); R(cx,ey+66,cw2,eh-66,null,LINE);
+    list.forEach((w,i)=>{ const y=ey+66+39+i*78; if(cur===w){ g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.arc(cx+cw2/2,y,22,0,7); g.stroke() } T(w,cx+cw2/2,y,21,{w:700,a:'center'}) }) });
+  const gx=wx+ww+10, gw=W-40-gx; R(gx,ey,gw,36,HEAD,LINE); T('조상 묘지 풍수',gx+gw/2,ey+18,16,{w:700,c:'#8E1F2B',a:'center'});
   const cw=(gw-44)/5, ch=(eh-36)/6;
   GRAVE_COLS.forEach((col,j)=>{ R(gx+44+j*cw,ey+36,cw,ch,'#FBF6EC',LINE); T(col,gx+44+j*cw+cw/2,ey+36+ch/2,col.length>2?13:16,{w:700,a:'center'}) });
   R(gx,ey+36,44,ch,'#FBF6EC',LINE);
@@ -946,6 +966,7 @@ async function buildReport(c,v){
   R(40,sy,W-80,120,'#FFFBF3',LINE);
   T(`막힘지수 ${p}/100`,60,sy+30,22,{w:900,c:p>=50?'#D23B4E':p>=25?'#E46F22':'#8A6800'});
   T(`약 ${ITEMS.filter(i=>+v.ki?.[i]===1).length}   중 ${ITEMS.filter(i=>+v.ki?.[i]===2).length}   심각 ${ITEMS.filter(i=>+v.ki?.[i]===3).length}`,330,sy+30,19,{w:700});
+  T(`치유 후 기혈뚫림 ${openList(v).length}`,560,sy+30,19,{w:700,c:'#2C8A57'});
   const sv=(v.svc||[]).map(id=>SERVICES.find(s=>s.id===id)).filter(Boolean);
   T('프로그램: '+(sv.length?sv.map(s=>s.name+(s.sub&&!s.p?`(${s.sub})`:'')+(s.p?` ${s.p/10000}만`:'')).join(', '):'선택 없음'),60,sy+70,18,{w:500});
   T(`합계 ${won(svcTotal(v))} · ${v.paid?'결제 완료':'미결제'}`,W-60,sy+30,22,{w:900,a:'right',c:v.paid?'#2C8A57':'#D23B4E'});
@@ -963,6 +984,7 @@ async function saveImage(){
 }
 
 /* ================= 메일 본문 ================= */
+const waterText=v=>[v.water&&'수맥 '+v.water, v.yang&&'양기 '+v.yang].filter(Boolean).join(' / ')||'-';
 const sleepText=v=>[['본인',v.bed],['배우자',v.bed2]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' / ')||'-';
 function mailParts(c,v){
   const n=c.visits.indexOf(v)+1, p=pct(v);
@@ -979,13 +1001,14 @@ function mailParts(c,v){
     ${row('몸의 기 / 에너지',NUMS.map(k=>`${k} <b>${fmtNum(v.num?.[k])||'-'}</b>`).join(' · '))}
     ${row('막힘지수',`<b>${p}</b>/100`)}
     ${marks.map(m=>row(`${LV[m.k].name}`,`<span style="color:${LV[m.k].c};font-weight:bold">${m.list.map(esc).join(', ')}</span>`)).join('')}
+    ${openList(v).length?row('치유 후 기혈뚫림',`<span style="color:#2C8A57;font-weight:bold">${openList(v).map(esc).join(', ')}</span>`):''}
     ${row('암 여부',v.cancer?'✓ '+esc(v.cancerNote||''):'-')}
-    ${row('수면 방향',sleepText(v))}${row('집 수맥',v.water||'-')}${row('조상 묘지',graves.join(', ')||'-')}
+    ${row('수면 방향',sleepText(v))}${row('집 수맥·양기',waterText(v))}${row('조상 묘지',graves.join(', ')||'-')}
     ${row('프로그램',sv.map(s=>s.name+(s.sub?`(${s.sub})`:'')).join(', ')||'-')}${row('합계',`<b>${won(svcTotal(v))}</b> · ${v.paid?'결제 완료':'미결제'}`)}
     ${v.memo?row('메모',esc(v.memo)):''}${row('담당자',esc(SET.staff||''))}
     </table><p style="color:#7A6A6D">손글씨(경락도·메모·수면 방향)가 포함된 차트 원본 이미지가 첨부되어 있습니다.</p></div>`;
   const text=`ELSM 측정 차트 - ${c.name} (${n}회차)\n성명: ${c.name}\n핸드폰: ${c.phone}\n생년월일: ${c.birth}\n치유일자: ${v.date}\n막힘지수: ${p}\n`+
-    marks.map(m=>`${LV[m.k].name}: ${m.list.join(', ')}`).join('\n')+`\n집 수맥: ${v.water||'-'}\n합계: ${won(svcTotal(v))} (${v.paid?'결제 완료':'미결제'})`;
+    marks.map(m=>`${LV[m.k].name}: ${m.list.join(', ')}`).join('\n')+(openList(v).length?`\n치유 후 기혈뚫림: ${openList(v).join(', ')}`:'')+`\n집 수맥·양기: ${waterText(v)}\n합계: ${won(svcTotal(v))} (${v.paid?'결제 완료':'미결제'})`;
   return {subject,html,text};
 }
 
@@ -1021,7 +1044,7 @@ async function postChart(c,v,url){
   const body={ token:SET.token, to:SET.companyEmail, subject:m.subject, html:m.html, text:m.text,
     filename:reportName(c,v), image:url.split(',')[1],
     record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns},
-      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,bed:sleepText(v),water:v.water,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
+      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,open:openList(v),bed:sleepText(v),water:v.water,yang:v.yang,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),30000);
     const r=await fetch(SET.endpoint,{method:'POST',body:JSON.stringify(body),signal:ctl.signal}); clearTimeout(tm);
