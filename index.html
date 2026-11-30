@@ -85,6 +85,7 @@ input,textarea,select{font-family:inherit;font-size:18px;color:var(--ink)}
 .box{height:56px;border:1.5px solid var(--line2);border-radius:12px;background:#fff;padding:0 14px;font-size:20px;font-weight:700;display:flex;align-items:center;width:100%;text-align:left;outline:none}
 .box:focus,.box.focus{border-color:var(--wine);box-shadow:0 0 0 3px var(--wineS)}
 .box.ph{color:#B8AAA0;font-weight:500}
+.box.big{font-size:23px;padding:0 10px;white-space:nowrap;overflow:hidden}
 input.box::placeholder{color:#B8AAA0;font-weight:500}
 .box .sfx{margin-left:auto;font-size:14px;color:var(--sub);font-weight:500}
 .seg{display:flex;gap:6px;height:56px}
@@ -126,7 +127,7 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .legend{display:flex;gap:8px;font-size:14px;font-weight:700;flex-wrap:wrap}
 .legend span{display:inline-flex;align-items:center;gap:4px}
 .legend i{font-style:normal;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:14px}
-.nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .num{border:1.5px solid var(--line2);border-radius:14px;background:#fff;padding:10px 14px;text-align:center;width:100%;min-height:88px}
 .num .t{font-size:15px;font-weight:700;color:var(--sub)}
 .num .v{font-size:32px;font-weight:900;line-height:1.15;margin-top:2px}
@@ -143,9 +144,8 @@ input.box::placeholder{color:#B8AAA0;font-weight:500}
 .kr .nm .prev{font-size:11px;color:#A8998C;padding:0 1px;font-weight:700;white-space:nowrap}
 .kr.dim .nm{color:#BDAFA3}
 .kr.dim .kb,.kr.dim .ko{opacity:.55}
-.ko{height:46px;margin-left:5px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;display:grid;place-items:center}
-.ko svg{width:22px;height:22px;opacity:0}
-.ko.on{background:var(--ok);border-color:var(--ok)}.ko.on svg{opacity:1}
+.ko{height:46px;margin-left:5px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;color:#A8998C;line-height:1.15;padding:0}
+.ko.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .kb{height:46px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-size:15px;font-weight:800;color:#A8998C;display:grid;place-items:center;line-height:1}
 .kb.l1.on{background:var(--l1);border-color:var(--l1);color:#fff}
 .kb.l2.on{background:var(--l2);border-color:var(--l2);color:#fff}
@@ -267,9 +267,9 @@ const IMG = {back:"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUEBA
 const IMG_AR = {back:768/1420, front:621/1420};
 
 /* ================= 기본 정의 (종이 차트 순서 그대로) ================= */
-const ITEMS = ['무통증','미주신경','독맥(뒤)','임맥(앞)','뇌','심장','위','방광','대추혈','쇄골','눈','귀','코','얼굴','기관지','갑상선','폐','간','담낭','신장','식도','췌장','비장','소장','대장','♂ 전립선','♀ 유방','♀ 자궁','♀ 난소','독소','혈액','백혈구','골수액','림프액','골반골수(좌)','골반골수(우)'];
+const ITEMS = ['무통증','독맥(뒤)','임맥(앞)','뇌','심장','위','방광','대추혈','쇄골','눈','귀','코','얼굴','기관지','갑상선','폐','간','담낭','신장','식도','췌장','비장','소장','대장','♂ 전립선','♀ 유방','♀ 자궁','♀ 난소','독소','혈액','백혈구','골수액','림프액','골반골수(좌)','골반골수(우)'];
 const MAX_SCORE = ITEMS.length*3;
-const NUMS = ['몸의 기','몸에 에너지'];
+const NUMS = ['몸의 기','몸에 에너지','미주신경'];
 const LV = [null,{sym:'△',name:'약',c:'#D29E00'},{sym:'✓',name:'중',c:'#E46F22'},{sym:'☆',name:'심각',c:'#D23B4E'}];
 const SERVICES = [
   {id:'first',name:'첫날 패키지',sub:'측정 + 건강지킴이119 앱 + 패치·화장품 치유',p:250000},
@@ -278,7 +278,7 @@ const SERVICES = [
   {id:'home',name:'집·사무실 수맥차단',p:50000},
   {id:'grave',name:'묘지 수맥차단',p:50000}
 ];
-const WATER = ['강','중','약'], YANG = ['약','중','강'];
+const WATER = ['약','중','강'], YANG = ['약','중','강'];
 const DIRS = ['12시','1시','2시','3시','4시','5시','6시','7시','8시','9시','10시','11시'];
 // 예전 8방위 기록 → 시간 표시로 변환 (대각선은 '1시30분' 식으로 보존)
 const OLD_DIRS = {'북':'12시','북동':'1시30분','동':'3시','남동':'4시30분','남':'6시','남서':'7시30분','서':'9시','북서':'10시30분'};
@@ -439,8 +439,8 @@ function renderChart(){
       <div class="info">
         <div class="fld s4"><label>성명</label><input class="box" id="f_name" placeholder="이름" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done"></div>
         <div class="fld s2"><label>성별</label><div class="seg" id="f_gender"><button data-g="F" class="${c.gender!=='M'?'on':''}">여</button><button data-g="M" class="${c.gender==='M'?'on':''}">남</button></div></div>
-        <div class="fld"><label>핸드폰</label><button class="box ${c.phone?'':'ph'}" id="f_phone" onclick="editPhone()">${c.phone?esc(c.phone):'010-'}</button></div>
-        <div class="fld"><label>생년월일</label><button class="box ${c.birth?'':'ph'}" id="f_birth" onclick="editBirth()">${c.birth?fmtDate(c.birth)+`<span class="sfx">${ageOf(c.birth)}</span>`:'19__.__.__'}</button></div>
+        <div class="fld"><label>생년월일</label><button class="box big ${c.birth?'':'ph'}" id="f_birth" onclick="editBirth()">${c.birth?fmtDate(c.birth)+`<span class="sfx">${ageOf(c.birth)}</span>`:'19__.__.__'}</button></div>
+        <div class="fld"><label>핸드폰</label><button class="box big ${c.phone?'':'ph'}" id="f_phone" onclick="editPhone()">${c.phone?esc(c.phone):'010-'}</button></div>
         <div class="fld s2"><label>치유 일자</label><button class="box" id="f_date" onclick="editDate()">${fmtDate(v.date)}</button></div>
         <div class="fld s2"><label>추천인</label><input class="box" id="f_ref" placeholder="—" value="${esc(c.ref)}" autocomplete="off"></div>
         <div class="fld s2"><label>쿠폰</label><input class="box" id="f_coupon" placeholder="—" value="${esc(c.coupon)}" autocomplete="off"></div>
@@ -470,7 +470,7 @@ function renderChart(){
       <div class="ch"><h3><span class="no">2</span>氣 막힘 상태</h3><span class="sp"></span>
         </div>
       <div class="nums">${NUMS.map(k=>numTile(k,v,pv)).join('')}</div>
-      <div class="kilist" id="kilist">${[0,1,2].map(j=>`<div class="kcol"><div class="khd"><span></span><span class="h3">치유 전</span><span class="h1">치유 후<br>기혈뚫림</span></div>${ITEMS.slice(j*12,j*12+12).map(it=>kiRow(it,v,pv,c)).join('')}</div>`).join('')}</div>
+      <div class="kilist" id="kilist">${[0,1,2].map(j=>`<div class="kcol"><div class="khd"><span></span><span class="h3">치유 전</span><span class="h1">치유 후</span></div>${ITEMS.slice(j*12,j*12+12).map(it=>kiRow(it,v,pv,c)).join('')}</div>`).join('')}</div>
       <div class="cancer">
         <button class="toggle ${v.cancer?'on':''}" id="f_cancer"><span class="ck">${ck}</span><b>암 여부</b></button>
         <input class="box" id="f_cancerNote" style="font-size:17px;font-weight:500" placeholder="부위·메모 (선택)" value="${esc(v.cancerNote)}">
@@ -494,7 +494,7 @@ function renderChart(){
     <div class="card waterc">
       <div class="ch"><h3><span class="no">4</span>집 수맥·양기</h3></div>
       <div class="water" id="f_water">
-        <div class="wg"><span class="wl">수맥</span><div class="wb">${WATER.map((w,i)=>`<button class="w${i} ${v.water===w?'on':''}" data-g="water" data-w="${w}" aria-label="수맥 ${w}">${w}</button>`).join('')}</div></div>
+        <div class="wg"><span class="wl">수맥</span><div class="wb">${WATER.map((w,i)=>`<button class="w${2-i} ${v.water===w?'on':''}" data-g="water" data-w="${w}" aria-label="수맥 ${w}">${w}</button>`).join('')}</div></div>
         <div class="wg"><span class="wl" style="color:var(--ok)">양기</span><div class="wb">${YANG.map(w=>`<button class="wy ${v.yang===w?'on':''}" data-g="yang" data-w="${w}" aria-label="양기 ${w}">${w}</button>`).join('')}</div></div>
       </div>
     </div>
@@ -517,7 +517,7 @@ function renderChart(){
    </section>
   </div>`;
   renderAbar();
-  bindChart();
+  bindChart(); fitBig(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitBig);
   updateKiSum();
   mountPads();
 }
@@ -549,7 +549,7 @@ function kiRow(it,v,pv,c){
   const dim=(c.gender==='M'&&it.startsWith('♀'))||(c.gender!=='M'&&it.startsWith('♂'));
   return `<div class="kr v${x} ${dim?'dim':''}" data-it="${esc(it)}"><span class="nm">${esc(it)}${px?`<span class="prev" title="지난 회차">(${LV[px].name})</span>`:''}</span>
     ${[1,2,3].map(k=>`<button class="kb l${k} ${x===k?'on':''}" data-k="${k}" aria-label="${esc(it)} ${LV[k].name}">${LV[k].name}</button>`).join('')}
-    <button class="ko ${v.open?.[it]?'on':''}" aria-label="${esc(it)} 기혈뚫림">${ck}</button></div>`;
+    <button class="ko ${v.open?.[it]?'on':''}" aria-label="${esc(it)} 기혈뚫림">기혈<br>뚫림</button></div>`;
 }
 const openList = v => ITEMS.filter(it=>v.open?.[it]);
 function updateKiSum(){
@@ -602,7 +602,7 @@ function editPhone(){
   const c=C();
   openKeypad({title:'핸드폰', kind:'phone', value:(c.phone||'010').replace(/\D/g,''), anchor:'#f_phone', onDone:val=>{
     c.phone = val.length>3 ? fmtPhone(val) : ''; touch();
-    const b=$('#f_phone'); b.textContent=c.phone||'010-'; b.classList.toggle('ph',!c.phone);
+    const b=$('#f_phone'); b.textContent=c.phone||'010-'; b.classList.toggle('ph',!c.phone); fitBig();
     checkDuplicate();
   }});
 }
@@ -611,7 +611,7 @@ function editBirth(){
   openKeypad({title:'생년월일', kind:'birth', value:(c.birth||'').replace(/\D/g,''), anchor:'#f_birth', hint:'예: 780512 또는 19780512', onDone:val=>{
     const d=parseDate(val,true); if(val&&!d){ toast('날짜를 다시 확인해 주세요'); return false }
     c.birth=d||''; touch();
-    const b=$('#f_birth'); b.innerHTML=c.birth?fmtDate(c.birth)+`<span class="sfx">${ageOf(c.birth)}</span>`:'19__.__.__'; b.classList.toggle('ph',!c.birth);
+    const b=$('#f_birth'); b.innerHTML=c.birth?fmtDate(c.birth)+`<span class="sfx">${ageOf(c.birth)}</span>`:'19__.__.__'; b.classList.toggle('ph',!c.birth); fitBig();
   }});
 }
 function editDate(){
@@ -621,6 +621,8 @@ function editDate(){
     v.date=d; touch(); $('#f_date').textContent=fmtDate(d); updateTitle();
   }});
 }
+function fitBig(){ document.querySelectorAll('.box.big').forEach(b=>{ b.style.fontSize=''; let f=23; while(b.scrollWidth>b.clientWidth+1 && f>17){ f--; b.style.fontSize=f+'px' } }) }
+window.addEventListener('resize',()=>{ if(S.view==='chart') fitBig() });
 function editNum(k){
   const v=V(); const cur=v.num[k];
   openKeypad({title:k, kind:'num', value:(cur===undefined||cur==='')?'':String(cur), anchor:`[data-num="${k}"]`, hint:'± 로 부호 전환', onDone:val=>{
@@ -931,7 +933,7 @@ async function buildReport(c,v){
   const rows=[...NUMS.map(k=>({k,num:true})),...ITEMS.map(k=>({k})),{k:'암 여부',cancer:true}];
   R(rx,by,rw,36,HEAD,LINE); T('氣 막힘 상태 ( 치유 전: 약·중·심각  |  치유 후: 기혈뚫림 )',rx+rw/2,by+18,16,{w:700,c:'#8E1F2B',a:'center'});
   const kh=(bhBox+20)/rows.length, kx=rx+rw*0.52, kx2=kx+(rx+rw-kx)*0.5;
-  rows.forEach((r,i)=>{ const y=by+36+i*kh; const lvv=+(v.ki?.[r.k])||0;
+  rows.forEach((r,i)=>{ const y=by+36+i*kh; const lvv=(r.num||r.cancer)?0:+(v.ki?.[r.k])||0;
     R(rx,y,kx-rx,kh,lvv?['','#FFF3C7','#FFE3CF','#FBDCE0'][lvv]:null,LINE); R(kx,y,rx+rw-kx,kh,null,LINE);
     T(r.k,(rx+kx)/2,y+kh/2,16,{w:lvv?700:500,a:'center'});
     if(r.num){ const n=v.num?.[r.k]; if(n!==undefined&&n!=='') T(fmtNum(n),kx+18,y+kh/2,19,{w:900,c:+n<0?'#2A5DB0':'#8E1F2B'}) }
@@ -998,7 +1000,7 @@ function mailParts(c,v){
     <table style="border-collapse:collapse;border:1px solid #E6DACB">
     ${row('성명',esc(c.name)+' ('+(c.gender==='M'?'남':'여')+')')}${row('핸드폰',esc(c.phone))}${row('생년월일',c.birth?fmtDate(c.birth)+' ('+ageOf(c.birth)+')':'')}
     ${row('치유 일자',fmtDate(v.date))}${row('추천인/쿠폰',esc([c.ref,c.coupon].filter(Boolean).join(' / ')))}${row('SNS 동의',c.sns?'동의':'미동의')}
-    ${row('몸의 기 / 에너지',NUMS.map(k=>`${k} <b>${fmtNum(v.num?.[k])||'-'}</b>`).join(' · '))}
+    ${row('몸의 기 / 에너지 / 미주신경',NUMS.map(k=>`${k} <b>${fmtNum(v.num?.[k])||'-'}</b>`).join(' · '))}
     ${row('막힘지수',`<b>${p}</b>/100`)}
     ${marks.map(m=>row(`${LV[m.k].name}`,`<span style="color:${LV[m.k].c};font-weight:bold">${m.list.map(esc).join(', ')}</span>`)).join('')}
     ${openList(v).length?row('치유 후 기혈뚫림',`<span style="color:#2C8A57;font-weight:bold">${openList(v).map(esc).join(', ')}</span>`):''}
