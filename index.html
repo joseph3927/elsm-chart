@@ -215,6 +215,12 @@ table.gt td button.on{background:var(--wine);border-color:var(--wine);color:#fff
 .svc .nm{font-size:16px;font-weight:700;line-height:1.25}
 .svc .nm small{display:block;font-weight:500;color:var(--sub);font-size:13px}
 .svc .p{margin-left:auto;font-weight:900;white-space:nowrap}
+.appp{grid-column:span 2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:64px;border:1.5px solid var(--wine);border-radius:13px;background:var(--wineS);padding:8px 12px}
+.appp[hidden]{display:none}
+.appp .lb{font-size:14px;font-weight:700;color:var(--wine);line-height:1.25}.appp .lb small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.appp .dt{height:46px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;font-weight:800;font-size:18px;white-space:nowrap}
+.appp .til{font-weight:900;color:var(--sub)}
+@media (max-width:560px){.appp{grid-column:1/-1}}
 .total{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}
 .total .sum{flex:1;min-width:220px;display:flex;justify-content:space-between;align-items:center;background:var(--gold);color:var(--wine);border-radius:13px;padding:12px 18px;font-weight:900;font-size:17px}
 .total .sum b{font-size:26px}
@@ -346,6 +352,19 @@ const V = () => { const c=C(); return c && c.visits.find(v=>v.id===S.vid) };
 const prevOf = (c,v) => { const i=c.visits.indexOf(v); return i>0 ? c.visits[i-1] : null };
 const score = v => v ? ITEMS.reduce((a,it)=>a+(+(v.ki||{})[it]||0),0) : 0;
 const pct = v => Math.round(score(v)/MAX_SCORE*100);
+/* 건강지킴이119 앱 사용 기간(1년) — 첫날 패키지를 선택한 회차에 appFrom·appTo(YYYY-MM-DD)로 따로 저장 */
+const APP_SVC='first', APP_SOON=30, APP_RECENT=60;      // 만료 임박: 30일 이내 · 최근 만료: 지난 60일
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const toDate = s => { const [y,m,d]=(s||'').split('-').map(Number); return new Date(y,(m||1)-1,d||1) };
+const addYear = s => { const d=toDate(s); const e=new Date(d.getFullYear()+1,d.getMonth(),d.getDate()); e.setDate(e.getDate()-1); return ymd(e) };   // 시작일 + 1년 − 1일
+const daysLeft = to => Math.round((toDate(to)-toDate(today()))/86400000);
+const appOn = v => !!(v && (v.svc||[]).includes(APP_SVC) && v.appFrom && v.appTo);
+const appOf = c => { let best=null; (c?c.visits:[]).forEach(v=>{ if(appOn(v)&&(!best||v.appTo>best.to)) best={from:v.appFrom,to:v.appTo} }); return best };   // 고객의 현재(가장 늦은) 기간
+const appState = c => { const a=appOf(c); if(!a) return null; const d=daysLeft(a.to); return {...a, d, kind: d<0?'over':d<=APP_SOON?'soon':'ok'} };
+const appDue = c => { const a=appState(c); return !!a && (a.kind==='soon' || (a.kind==='over' && a.d>=-APP_RECENT)) };
+const appDday = d => d<0 ? `만료 ${-d}일 지남` : d===0 ? '오늘 만료' : `D-${d}`;
+const appTag = c => { const a=appState(c); if(!a||a.kind==='ok') return '';
+  return `<span class="pill" style="background:${a.kind==='over'?'var(--l3s)':'var(--l2s)'};color:${a.kind==='over'?'var(--l3)':'var(--l2)'}">📱 앱 ${a.kind==='over'?'만료 '+fmtDate(a.to):a.d===0?'오늘 만료':'만료 '+appDday(a.d)}</span>` };
 const svcTotal = v => (v.svc||[]).reduce((a,id)=>a+(SERVICES.find(s=>s.id===id)?.p||0),0);
 const scoreColor = p => p>=50?'var(--l3)':p>=25?'var(--l2)':p>0?'var(--l1)':'var(--sub)';
 function newVisit(prev){
@@ -376,7 +395,9 @@ function render(){
 function renderHome(){
   $('#ttl').innerHTML='양자·양기 측정 차트';
   const q=S.q.trim();
-  const list=DB.customers.filter(c=>matchQ(c,q)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const due=DB.customers.filter(appDue), soonN=due.filter(c=>appState(c).kind==='soon').length; if(!due.length) S.appf=false;
+  const list=S.appf ? due.filter(c=>matchQ(c,q)).sort((a,b)=>appState(a).to.localeCompare(appState(b).to))
+                    : DB.customers.filter(c=>matchQ(c,q)).sort((a,b)=>(b.updated||0)-(a.updated||0));
   const unsent=DB.customers.reduce((a,c)=>a+c.visits.filter(v=>v.send?.state==='queued').length,0);
   $('#app').innerHTML=`
     <div class="homehead">
@@ -384,11 +405,12 @@ function renderHome(){
       <button class="btn bigbtn tap" onclick="newCustomer()">＋ 새 고객 측정</button>
     </div>
     ${unsent?`<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:12px;background:var(--l2s);border-color:var(--l2)"><b>📮 회사로 아직 안 보낸 차트 ${unsent}건</b><span class="muted">인터넷 연결 시 자동 재전송됩니다</span><span style="flex:1"></span><button class="btn sm" onclick="retryQueue(true)">지금 다시 보내기</button></div>`:''}
-    <div class="sechd" style="display:flex;align-items:center;gap:10px"><span>${q?`검색 결과 ${list.length}명`:`최근 고객 · 전체 ${DB.customers.length}명`}</span><span style="flex:1"></span>
+    ${due.length?`<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--l2s);border-color:var(--l2)"><b>📱 앱 사용 기간 · 만료 임박 ${soonN}명${due.length-soonN?` · 최근 만료 ${due.length-soonN}명`:''}</b><span class="muted">임박 ${APP_SOON}일 이내 · 만료 후 ${APP_RECENT}일까지 표시</span><span style="flex:1"></span><button class="btn sm ${S.appf?'':'ghost'}" onclick="S.appf=!S.appf;refreshHome()">${S.appf?'전체 고객 보기':'모아보기'}</button></div>`:''}
+    <div class="sechd" style="display:flex;align-items:center;gap:10px"><span>${S.appf?`앱 만료 임박·최근 만료 ${list.length}명 (만료일 빠른 순)`:q?`검색 결과 ${list.length}명`:`최근 고객 · 전체 ${DB.customers.length}명`}</span><span style="flex:1"></span>
       ${DB.customers.length?`<button class="btn sm ${S.edit?'':'ghost'}" onclick="setEdit(${!S.edit})">${S.edit?'편집 완료':'✏️ 편집'}</button>`:''}</div>
     ${S.edit?`<div class="muted" style="margin:6px 4px 0">고객을 눌러 선택한 뒤 아래에서 수정·묶기·삭제를 고르세요.</div>`:''}
     <div id="clist">${cards(list)}</div>${S.edit?'<div style="height:150px"></div>':''}`;
-  const qi=$('#q'); qi.oninput=()=>{ S.q=qi.value; const k=qi.value.trim(); $('#clist').innerHTML=cards(DB.customers.filter(c=>matchQ(c,k)).sort((a,b)=>(b.updated||0)-(a.updated||0))) };
+  const qi=$('#q'); qi.oninput=()=>{ S.q=qi.value; const k=qi.value.trim(); $('#clist').innerHTML=cards(S.appf ? DB.customers.filter(c=>appDue(c)&&matchQ(c,k)).sort((a,b)=>appState(a).to.localeCompare(appState(b).to)) : DB.customers.filter(c=>matchQ(c,k)).sort((a,b)=>(b.updated||0)-(a.updated||0))) };
   $('#abar').innerHTML=S.edit?editBar():'';
 }
 function avatar(c){ const n=c.name||'?'; return `<div class="av" style="background:${AV[n.charCodeAt(0)%AV.length]}">${esc(n.slice(0,1))}</div>` }
@@ -399,7 +421,7 @@ function cards(list){
     return `<button class="cc tap ${S.edit&&S.sel.has(c.id)?'sel':''}" data-id="${c.id}" onclick="${S.edit?'toggleSel':'openCustomer'}('${c.id}')">${S.edit?`<span class="selck">${ck}</span>`:''}${avatar(c)}
       <div style="min-width:0"><div class="nm">${esc(c.name||'(이름 없음)')}</div>
       <div class="meta">${esc(c.phone||'')}${c.phone?' · ':''}${v?fmtDate(v.date):''} · ${c.visits.length}회차</div>
-      <div class="tags">${gtags(c)}</div>
+      <div class="tags">${gtags(c)}${appTag(c)}</div>
       ${q?'<span class="pill" style="background:var(--l2s);color:var(--l2);margin-top:5px">미전송</span>':''}</div>
       <div class="rt"><b style="color:${scoreColor(p)}">${p}</b><span>막힘지수</span></div></button>`}).join('')}</div>`;
 }
@@ -415,6 +437,7 @@ function openCustomer(id){
   const isToday = last && last.date===today();
   $('#modal').innerHTML=`<div class="modal" onclick="if(event.target===this)this.remove()"><div class="sheet">
     <div class="row" style="gap:14px">${avatar(c)}<div><h2 style="margin:0">${esc(c.name||'(이름 없음)')}</h2><div class="muted">${esc(c.phone||'')} ${c.birth?'· '+fmtDate(c.birth)+' ('+ageOf(c.birth)+')':''}</div></div></div>
+    ${(a=>a?`<div class="row" style="margin-top:10px;gap:8px"><b>📱 앱 사용 기간</b><span>${fmtDate(a.from)} ~ ${fmtDate(a.to)}</span><span class="pill" style="background:${a.kind==='over'?'var(--l3s)':a.kind==='soon'?'var(--l2s)':'var(--okS)'};color:${a.kind==='over'?'var(--l3)':a.kind==='soon'?'var(--l2)':'var(--ok)'}">${appDday(a.d)}</span></div>`:'')(appState(c))}
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn sm ghost" onclick="editCustomer('${c.id}',true)">✏️ 정보 수정</button>
       ${Object.keys(GT).map(t=>`<button class="btn sm ghost" onclick="groupEdit('${t}','${c.id}')">${GT[t].icon} ${c[t]?GT[t].label+' 그룹 편집':GT[t].label+'으로 묶기'}</button>`).join('')}
@@ -627,7 +650,7 @@ function renderChart(){
    <section class="full">
     <div class="card">
       <div class="ch"><h3><span class="no">6</span>프로그램 선택</h3></div>
-      <div class="svcs" id="f_svc">${SERVICES.map(s=>`<button class="svc ${v.svc.includes(s.id)?'on':''}" data-s="${s.id}"><span class="ck">${ck}</span><span class="nm">${s.name}${s.sub?`<small>${s.sub}</small>`:''}</span><span class="p">${s.p?won(s.p):'증정'}</span></button>`).join('')}</div>
+      <div class="svcs" id="f_svc">${SERVICES.map(s=>`<button class="svc ${v.svc.includes(s.id)?'on':''}" data-s="${s.id}"><span class="ck">${ck}</span><span class="nm">${s.name}${s.sub?`<small>${s.sub}</small>`:''}</span><span class="p">${s.p?won(s.p):'증정'}</span></button>${s.id===APP_SVC?`<div class="appp" id="f_app" ${v.svc.includes(APP_SVC)?'':'hidden'}></div>`:''}`).join('')}</div>
       <div class="total"><div class="sum"><span>이번 회차 합계</span><b id="sum">${won(svcTotal(v))}</b></div>
         <button class="toggle ${v.paid?'on':''}" id="f_paid"><span class="ck">${ck}</span><b>결제 완료</b></button></div>
       <input class="box" id="f_memo" style="margin-top:12px;font-size:17px;font-weight:500" placeholder="키보드 메모 (선택)" value="${esc(v.memo)}">
@@ -636,7 +659,7 @@ function renderChart(){
   </div>`;
   renderAbar();
   bindChart(); fitBig(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitBig);
-  updateKiSum();
+  updateKiSum(); drawApp();
   mountPads();
 }
 function updateTitle(){
@@ -712,6 +735,7 @@ function bindChart(){
     if(v.grave[k]) delete v.grave[k]; else v.grave[k]=true; b.classList.toggle('on',!!v.grave[k]); vib(); touch() };
   $('#f_svc').onclick=e=>{ const b=e.target.closest('.svc'); if(!b) return; const v=V(), id=b.dataset.s;
     v.svc = v.svc.includes(id) ? v.svc.filter(x=>x!==id) : [...v.svc,id];
+    if(id===APP_SVC){ if(v.svc.includes(id) && !v.appFrom){ v.appFrom=v.date; v.appTo=addYear(v.date); v.appAuto=true } drawApp() }   // 선택하면 치유 일자부터 1년 자동 입력
     b.classList.toggle('on',v.svc.includes(id)); $('#sum').textContent=won(svcTotal(v)); vib(); touch() };
 }
 
@@ -732,11 +756,30 @@ function editBirth(){
     const b=$('#f_birth'); b.innerHTML=c.birth?fmtDate(c.birth)+`<span class="sfx">${ageOf(c.birth)}</span>`:'19__.__.__'; b.classList.toggle('ph',!c.birth); fitBig();
   }});
 }
+function drawApp(){
+  const v=V(), el=$('#f_app'); if(!el) return; const on=(v.svc||[]).includes(APP_SVC); el.hidden=!on; if(!on) return;
+  const d=v.appTo?daysLeft(v.appTo):null;
+  el.innerHTML=`<span class="lb">📱 앱 사용 기간<small>1년 · 눌러서 수정</small></span>
+    <button class="dt" id="f_appfrom" onclick="editApp('appFrom')" aria-label="앱 사용 시작일">${fmtDate(v.appFrom)||'시작일'}</button><span class="til">~</span>
+    <button class="dt" id="f_appto" onclick="editApp('appTo')" aria-label="앱 사용 종료일">${fmtDate(v.appTo)||'종료일'}</button>
+    ${d===null?'':`<span class="pill" style="background:${d<0?'var(--l3s)':d<=APP_SOON?'var(--l2s)':'var(--okS)'};color:${d<0?'var(--l3)':d<=APP_SOON?'var(--l2)':'var(--ok)'}">${appDday(d)}</span>`}`;
+}
+function editApp(k){
+  const v=V(), from=k==='appFrom';
+  openKeypad({title:from?'앱 사용 시작일':'앱 사용 종료일', kind:'date', value:(v[k]||'').replace(/\D/g,''), anchor:from?'#f_appfrom':'#f_appto', hint:'예: 20261202', onDone:val=>{
+    const d=parseDate(val,false); if(!d){ toast('날짜를 다시 확인해 주세요'); return false }
+    if(!from && v.appFrom && d<v.appFrom){ toast('종료일이 시작일보다 빠릅니다'); return false }
+    v[k]=d; v.appAuto=false;
+    if(from){ v.appTo=addYear(d); toast(`종료일을 1년 뒤(${fmtDate(v.appTo)})로 맞췄어요`,2200) }     // 시작일을 바꾸면 종료일은 자동 계산
+    touch(); drawApp();
+  }});
+}
 function editDate(){
   const v=V();
   openKeypad({title:'치유 일자', kind:'date', value:v.date.replace(/\D/g,''), anchor:'#f_date', hint:'예: 20261129', onDone:val=>{
     const d=parseDate(val,false); if(!d){ toast('날짜를 다시 확인해 주세요'); return false }
-    v.date=d; touch(); $('#f_date').textContent=fmtDate(d); updateTitle();
+    v.date=d; if(v.appAuto){ v.appFrom=d; v.appTo=addYear(d); drawApp() }   // 기간을 손대지 않았으면 치유 일자를 따라감
+    touch(); $('#f_date').textContent=fmtDate(d); updateTitle();
   }});
 }
 function fitBig(){ document.querySelectorAll('.box.big').forEach(b=>{ b.style.fontSize=''; let f=23; while(b.scrollWidth>b.clientWidth+1 && f>17){ f--; b.style.fontSize=f+'px' } }) }
@@ -1090,6 +1133,7 @@ async function buildReport(c,v){
   const sv=(v.svc||[]).map(id=>SERVICES.find(s=>s.id===id)).filter(Boolean);
   T('프로그램: '+(sv.length?sv.map(s=>s.name+(s.sub&&!s.p?`(${s.sub})`:'')+(s.p?` ${s.p/10000}만`:'')).join(', '):'선택 없음'),60,sy+70,18,{w:500});
   T(`합계 ${won(svcTotal(v))} · ${v.paid?'결제 완료':'미결제'}`,W-60,sy+30,22,{w:900,a:'right',c:v.paid?'#2C8A57':'#D23B4E'});
+  { const a=appOf(c); if(a) T(`앱 사용 기간: ${fmtDate(a.from)} ~ ${fmtDate(a.to)}`,60,sy+100,18,{w:700,c:'#8E1F2B'}) }
   T(`작성 ${new Date().toLocaleString('ko-KR')}`,W-60,sy+100,14,{a:'right',c:'#7A6A6D'});
   // 꼬리말
   R(40,H-104,W-80,56,'#F2B43A'); T('예약 필수  /  ELSM 양자  010-7345-0827',W/2,H-76,28,{w:900,c:'#2E2125',a:'center'});
@@ -1113,6 +1157,7 @@ function mailParts(c,v){
   const sv=(v.svc||[]).map(id=>SERVICES.find(s=>s.id===id)).filter(Boolean);
   const graves=Object.keys(v.grave||{}).map(k=>k.replace('|',' '));
   const row=(a,b)=>`<tr><th style="text-align:left;padding:6px 10px;background:#F6EBD6;color:#8E1F2B;white-space:nowrap">${a}</th><td style="padding:6px 10px">${b}</td></tr>`;
+  const ap=appOf(c);
   const html=`<div style="font-family:'Malgun Gothic',sans-serif;font-size:14px;color:#2E2125">
     <h2 style="color:#8E1F2B;margin:0 0 10px">ELSM 측정 차트 — ${esc(c.name)} (${n}회차)</h2>
     <table style="border-collapse:collapse;border:1px solid #E6DACB">
@@ -1125,10 +1170,11 @@ function mailParts(c,v){
     ${row('암 여부',v.cancer?'✓ '+esc(v.cancerNote||''):'-')}
     ${row('수면 방향',sleepText(v))}${row('집 수맥·양기',waterText(v))}${row('조상 묘지',graves.join(', ')||'-')}
     ${row('프로그램',sv.map(s=>s.name+(s.sub?`(${s.sub})`:'')).join(', ')||'-')}${row('합계',`<b>${won(svcTotal(v))}</b> · ${v.paid?'결제 완료':'미결제'}`)}
+    ${ap?row('앱 사용 시작일',ap.from)+row('앱 사용 종료일',`<b>${ap.to}</b>`):''}
     ${v.memo?row('메모',esc(v.memo)):''}${row('담당자',esc(SET.staff||''))}
     </table><p style="color:#7A6A6D">손글씨(경락도·메모·수면 방향)가 포함된 차트 원본 이미지가 첨부되어 있습니다.</p></div>`;
   const text=`ELSM 측정 차트 - ${c.name} (${n}회차)\n성명: ${c.name}\n핸드폰: ${c.phone}\n생년월일: ${c.birth}\n치유일자: ${v.date}\n막힘지수: ${p}\n`+
-    marks.map(m=>`${LV[m.k].name}: ${m.list.join(', ')}`).join('\n')+(openList(v).length?`\n치유 후 기혈뚫림: ${openList(v).join(', ')}`:'')+`\n집 수맥·양기: ${waterText(v)}\n합계: ${won(svcTotal(v))} (${v.paid?'결제 완료':'미결제'})`;
+    marks.map(m=>`${LV[m.k].name}: ${m.list.join(', ')}`).join('\n')+(openList(v).length?`\n치유 후 기혈뚫림: ${openList(v).join(', ')}`:'')+`\n집 수맥·양기: ${waterText(v)}\n합계: ${won(svcTotal(v))} (${v.paid?'결제 완료':'미결제'})`+(ap?`\n앱 사용 시작일: ${ap.from}\n앱 사용 종료일: ${ap.to}`:'');
   return {subject,html,text};
 }
 
@@ -1163,8 +1209,8 @@ async function postChart(c,v,url){
   const m=mailParts(c,v);
   const body={ token:SET.token, to:SET.companyEmail, subject:m.subject, html:m.html, text:m.text,
     filename:reportName(c,v), image:url.split(',')[1],
-    record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns,family:c.fam||'',friend:c.fri||''},
-      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,open:openList(v),bed:sleepText(v),water:v.water,yang:v.yang,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,memo:v.memo,staff:SET.staff,id:v.id} } };
+    record:{ customer:{name:c.name,phone:c.phone,birth:c.birth,gender:c.gender,ref:c.ref,coupon:c.coupon,sns:c.sns,family:c.fam||'',friend:c.fri||'',appFrom:(appOf(c)||{}).from||'',appTo:(appOf(c)||{}).to||''},
+      visit:{n:c.visits.indexOf(v)+1,date:v.date,score:pct(v),num:v.num,ki:v.ki,cancer:v.cancer,cancerNote:v.cancerNote,open:openList(v),bed:sleepText(v),water:v.water,yang:v.yang,grave:Object.keys(v.grave||{}),svc:v.svc,total:svcTotal(v),paid:v.paid,appFrom:appOn(v)?v.appFrom:'',appTo:appOn(v)?v.appTo:'',memo:v.memo,staff:SET.staff,id:v.id} } };
   try{
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),30000);
     const r=await fetch(SET.endpoint,{method:'POST',body:JSON.stringify(body),signal:ctl.signal}); clearTimeout(tm);
